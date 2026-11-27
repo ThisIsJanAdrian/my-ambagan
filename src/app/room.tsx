@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { AuditLog } from "./audit-log";
 import { Members } from "./members";
 import { BillsPanel } from "./bills-panel";
-import { PostBill, type EditableBill } from "./post-bill";
+import { PostBill } from "./post-bill";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
 const menuItem = { display: "block", width: "100%", padding: 12, fontSize: 16, textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #ddd", cursor: "pointer" } as const;
@@ -30,7 +30,6 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shares, setShares] = useState<Share[] | null>(null);
-  const [editing, setEditing] = useState<EditableBill | undefined>();
   const left = useRef(false);
 
   const iAmCreator = me === creatorId;
@@ -89,14 +88,13 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   }
 
   const backToRoom = () => {
-    setEditing(undefined);
     setView("room");
     void check();
     void loadShares();
   };
 
   if (view === "members") return <Members roomId={roomId} creatorId={creatorId} me={me} onBack={backToRoom} />;
-  if (view === "post") return <PostBill roomId={roomId} me={me} editing={editing} onBack={backToRoom} onPosted={backToRoom} />;
+  if (view === "post") return <PostBill roomId={roomId} me={me} onBack={backToRoom} onPosted={backToRoom} />;
   if (view === "audit") return <AuditLog roomId={roomId} onBack={backToRoom} />;
 
   const role = iAmCreator ? "Creator" : isModerator ? "Moderator" : "Member";
@@ -131,7 +129,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
       <p>
         <button type="button" onClick={() => setView("post")} style={{ fontSize: 16, padding: "8px 16px" }}>Post a Bill</button>
       </p>
-      <BillsPanel roomId={roomId} canApprove={iAmCreator || isModerator} onEdit={(bill) => { setEditing(bill); setView("post"); }} />
+      <BillsPanel roomId={roomId} />
       {/* Feed: your Shares for now; #012 adds the rest. */}
       <div data-slot="feed">
         {shares?.length ? (
