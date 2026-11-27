@@ -17,6 +17,9 @@ function describe({ actor_username: actor, event_type, target_username: target, 
     case "moderator_demoted": return `${actor} stepped down as Moderator`;
     case "bill_posted": return `${actor} posted the Bill "${bill ?? "?"}"`;
     case "bill_voided": return `${actor} voided the Bill "${bill ?? "?"}"`;
+    case "share_marked_paid": return `${actor} marked their Share of "${bill ?? "?"}" paid to ${target ?? "the Payer"}`;
+    case "share_confirmed": return `${actor} confirmed ${target ?? "a Member"}'s payment for "${bill ?? "?"}"`;
+    case "share_rejected": return `${actor} rejected ${target ?? "a Member"}'s payment for "${bill ?? "?"}"`;
     // Retired approval-flow events, kept readable for entries written before ADR 0004.
     case "bill_approved": return `${actor}'s Bill "${bill ?? "?"}" was approved automatically`;
     case "bill_approved_by": return `${actor} approved ${target ?? "a Member"}'s Bill "${bill ?? "?"}"`;

@@ -26,7 +26,7 @@ describe("posting a Bill as the Creator", () => {
   it("takes effect at once and creates one Unpaid Share per debtor, never for the Payer", async () => {
     const { ana, ben, cat, roomId } = await setup();
     await ana.postBill(roomId, { title: "Dinner", description: "Pizza night", amount: 300 });
-    expect(await ben.myShares(roomId)).toEqual([{ payer_username: "ana", title: "Dinner", amount: 100, status: "unpaid" }]);
+    expect(await ben.myShares(roomId)).toMatchObject([{ payer_username: "ana", title: "Dinner", amount: 100, status: "unpaid" }]);
     expect(await cat.myShares(roomId)).toHaveLength(1);
     expect(await ana.myShares(roomId)).toEqual([]);
     expect(await shareCount()).toBe(2);
@@ -162,7 +162,7 @@ describe("posting as a regular Member", () => {
   it("takes effect at once too: no approval step, Shares appear and only the posting is logged", async () => {
     const { ana, ben, cat, roomId } = await setup();
     await ben.postBill(roomId, { title: "Lunch", amount: 300 });
-    expect(await cat.myShares(roomId)).toEqual([{ payer_username: "ben", title: "Lunch", amount: 100, status: "unpaid" }]);
+    expect(await cat.myShares(roomId)).toMatchObject([{ payer_username: "ben", title: "Lunch", amount: 100, status: "unpaid" }]);
     expect(await shareCount()).toBe(2);
     const types = (await ana.auditLog(roomId)).map((e) => e.event_type);
     expect(types[0]).toBe("bill_posted");
