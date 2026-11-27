@@ -167,9 +167,36 @@ export class Account {
   }
 
   /** This Account's own Shares in a Room, newest first. */
-  async myShares(roomId: string): Promise<{ payer_username: string; title: string; amount: number; status: string }[]> {
-    const { rows } = await this.run("select payer_username, title, amount, status from public.my_shares($1)", [roomId]);
-    return rows;
+  async myShares(roomId: string): Promise<{ id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean }[]> {
+    const { rows } = await this.run("select id, payer_username, title, amount, status, rejected from public.my_shares($1)", [roomId]);
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
+  }
+
+  /** Mark one of this Account's Shares as paid (the debtor says they paid outside the app). */
+  async markPaid(shareId: number) {
+    return this.run("select public.mark_share_paid($1)", [shareId]);
+  }
+
+  /** Confirm receipt of a Marked-paid Share as its Payer. */
+  async confirmPaid(shareId: number) {
+    return this.run("select public.confirm_share_paid($1)", [shareId]);
+  }
+
+  /** Reject a Marked-paid claim as its Payer, returning the Share to Unpaid. */
+  async rejectPaid(shareId: number) {
+    return this.run("select public.reject_share_paid($1)", [shareId]);
+  }
+
+  /** Marked-paid Shares awaiting this Account's confirmation as Payer. */
+  async awaitingConfirmation(roomId: string): Promise<{ id: number; debtor_username: string; title: string; amount: number }[]> {
+    const { rows } = await this.run("select id, debtor_username, title, amount from public.awaiting_confirmation($1)", [roomId]);
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
+  }
+
+  /** Settled Shares this Account paid or was paid. */
+  async settledHistory(roomId: string): Promise<{ id: number; payer_username: string; debtor_username: string; title: string; amount: number }[]> {
+    const { rows } = await this.run("select id, payer_username, debtor_username, title, amount from public.settled_history($1)", [roomId]);
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
   }
 
   /** Read a Room's Audit log as this Account, newest first. */

@@ -6,14 +6,15 @@ import { AuditLog } from "./audit-log";
 import { Members } from "./members";
 import { BillsPanel } from "./bills-panel";
 import { PostBill } from "./post-bill";
+import { AwaitingConfirmation, SettledHistory, useShareAction } from "./settlement";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
 const menuItem = { display: "block", width: "100%", padding: 12, fontSize: 16, textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #ddd", cursor: "pointer" } as const;
 
 const POLL_MS = 5000;
 
-type View = "room" | "members" | "audit" | "post";
-type Share = { id: number; payer_username: string; title: string; amount: number; status: string };
+type View = "room" | "members" | "audit" | "post" | "history";
+type Share = { id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean };
 
 /** The place that is the Room: its ID, the viewer's role, a menu of Room-level actions, and (later) the feed. */
 export function Room({ roomId, creatorId, me, onBack, onKicked }: {
@@ -31,6 +32,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   const [busy, setBusy] = useState(false);
   const [shares, setShares] = useState<Share[] | null>(null);
   const left = useRef(false);
+  const settle = useShareAction(() => void loadShares());
 
   const iAmCreator = me === creatorId;
 
@@ -96,7 +98,17 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   if (view === "members") return <Members roomId={roomId} creatorId={creatorId} me={me} onBack={backToRoom} />;
   if (view === "post") return <PostBill roomId={roomId} me={me} onBack={backToRoom} onPosted={backToRoom} />;
   if (view === "audit") return <AuditLog roomId={roomId} onBack={backToRoom} />;
+  if (view === "history") {
+    return (
+      <section>
+        <button type="button" onClick={backToRoom} style={link}>← Back to Room</button>
+        <h1>History</h1>
+        <SettledHistory roomId={roomId} />
+      </section>
+    );
+  }
 
+  const activeShares = shares?.filter((s) => s.status !== "settled");
   const role = iAmCreator ? "Creator" : isModerator ? "Moderator" : "Member";
 
   return (
@@ -112,6 +124,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
         {menuOpen && (
           <div role="menu" style={{ position: "absolute", right: 0, top: "100%", background: "#fff", border: "1px solid #ddd", minWidth: 180, zIndex: 1 }}>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("members")}>Members</button>
+            <button role="menuitem" type="button" style={menuItem} onClick={() => open("history")}>History</button>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("audit")}>Audit log</button>
             {!iAmCreator && (
               <button role="menuitem" type="button" style={{ ...menuItem, color: "#b00020" }} disabled={busy} onClick={() => { setMenuOpen(false); void leave(); }}>
@@ -129,15 +142,24 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
       <p>
         <button type="button" onClick={() => setView("post")} style={{ fontSize: 16, padding: "8px 16px" }}>Post a Bill</button>
       </p>
+      <AwaitingConfirmation roomId={roomId} />
       <BillsPanel roomId={roomId} />
-      {/* Feed: your Shares for now; #012 adds the rest. */}
+      {settle.message && <p role="alert" style={{ color: "#b00020" }}>{settle.message}</p>}
+      {/* Feed: your active Shares for now (Settled ones live in History); #012 adds the rest. */}
       <div data-slot="feed">
-        {shares?.length ? (
+        {activeShares?.length ? (
           <ul style={{ listStyle: "none", padding: 0 }}>
-            {shares.map((s) => (
+            {activeShares.map((s) => (
               <li key={s.id} style={{ padding: "12px 0", borderBottom: "1px solid #ddd" }}>
                 <div>You owe <strong>{s.payer_username}</strong> ₱{s.amount} for {s.title}</div>
-                <small>{s.status === "unpaid" ? "Unpaid" : s.status === "marked_paid" ? "Marked paid" : "Settled"}</small>
+                <small>{s.status === "marked_paid" ? "Marked paid, waiting for confirmation" : s.rejected ? "Unpaid (your payment was rejected)" : "Unpaid"}</small>
+                {s.status === "unpaid" && (
+                  <div>
+                    <button type="button" disabled={settle.busy} onClick={() => void settle.run("mark_share_paid", s.id)}>
+                      I paid ₱{s.amount}
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
