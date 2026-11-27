@@ -102,7 +102,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
     return (
       <section>
         <button type="button" onClick={backToRoom} style={link}>← Back to Room</button>
-        <h1>History</h1>
+        <h1>Settled</h1>
         <SettledHistory roomId={roomId} />
       </section>
     );
@@ -124,7 +124,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
         {menuOpen && (
           <div role="menu" style={{ position: "absolute", right: 0, top: "100%", background: "#fff", border: "1px solid #ddd", minWidth: 180, zIndex: 1 }}>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("members")}>Members</button>
-            <button role="menuitem" type="button" style={menuItem} onClick={() => open("history")}>History</button>
+            <button role="menuitem" type="button" style={menuItem} onClick={() => open("history")}>Settled</button>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("audit")}>Audit log</button>
             {!iAmCreator && (
               <button role="menuitem" type="button" style={{ ...menuItem, color: "#b00020" }} disabled={busy} onClick={() => { setMenuOpen(false); void leave(); }}>
