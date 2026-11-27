@@ -21,7 +21,6 @@ describe("Audit log entries about a Bill", () => {
     const bills = log.filter((e) => e.event_type.startsWith("bill_")).map((e) => [e.event_type, e.bill_title]);
     expect(bills).toEqual([
       ["bill_posted", "Lunch"],
-      ["bill_approved", "Dinner"],
       ["bill_posted", "Dinner"],
     ]);
     expect(log.find((e) => e.event_type === "room_created")?.bill_title).toBeNull();

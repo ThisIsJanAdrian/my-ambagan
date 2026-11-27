@@ -23,7 +23,7 @@ async function setup() {
 const shareCount = async () => Number((await db.superuser("select count(*)::int as n from public.shares")).rows[0].n);
 
 describe("posting a Bill as the Creator", () => {
-  it("is approved at once and creates one Unpaid Share per debtor, never for the Payer", async () => {
+  it("takes effect at once and creates one Unpaid Share per debtor, never for the Payer", async () => {
     const { ana, ben, cat, roomId } = await setup();
     await ana.postBill(roomId, { title: "Dinner", description: "Pizza night", amount: 300 });
     expect(await ben.myShares(roomId)).toEqual([{ payer_username: "ana", title: "Dinner", amount: 100, status: "unpaid" }]);
@@ -77,11 +77,11 @@ describe("posting a Bill as the Creator", () => {
     expect(await cat.myShares(roomId)).toHaveLength(0);
   });
 
-  it("writes posting and auto-approval to the Audit log", async () => {
+  it("writes the posting to the Audit log", async () => {
     const { ana, roomId } = await setup();
     await ana.postBill(roomId, { title: "Dinner", amount: 300 });
     const types = (await ana.auditLog(roomId)).map((e) => e.event_type);
-    expect(types.slice(0, 2)).toEqual(["bill_approved", "bill_posted"]);
+    expect(types[0]).toBe("bill_posted");
   });
 });
 
@@ -158,12 +158,12 @@ describe("who is charged", () => {
   });
 });
 
-describe("posting as someone other than the Creator", () => {
-  it("leaves the Bill Pending: no Shares yet, only the posting is logged", async () => {
+describe("posting as a regular Member", () => {
+  it("takes effect at once too: no approval step, Shares appear and only the posting is logged", async () => {
     const { ana, ben, cat, roomId } = await setup();
     await ben.postBill(roomId, { title: "Lunch", amount: 300 });
-    expect(await cat.myShares(roomId)).toEqual([]);
-    expect(await shareCount()).toBe(0);
+    expect(await cat.myShares(roomId)).toEqual([{ payer_username: "ben", title: "Lunch", amount: 100, status: "unpaid" }]);
+    expect(await shareCount()).toBe(2);
     const types = (await ana.auditLog(roomId)).map((e) => e.event_type);
     expect(types[0]).toBe("bill_posted");
     expect(types).not.toContain("bill_approved");

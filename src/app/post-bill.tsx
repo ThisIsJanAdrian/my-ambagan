@@ -6,15 +6,13 @@ import { giveLeftover, splitAmounts } from "@/lib/split";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
 
-export type EditableBill = { id: number; title: string; description: string | null; amount: number; shares: { username: string; amount: number }[] };
-
-/** Post a Bill (title, optional description, amount, a checklist of Members who owe the Payer), or with `editing` change one of the Payer's own Pending Bills. */
-export function PostBill({ roomId, me, editing, onBack, onPosted }: { roomId: string; me: string; editing?: EditableBill; onBack: () => void; onPosted: () => void }) {
+/** Post a Bill: title, optional description, amount, and a checklist of the Members who owe the Payer. */
+export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me: string; onBack: () => void; onPosted: () => void }) {
   const [usernames, setUsernames] = useState<string[] | null>(null);
   const [payer, setPayer] = useState("");
-  const [title, setTitle] = useState(editing?.title ?? "");
-  const [description, setDescription] = useState(editing?.description ?? "");
-  const [amountText, setAmountText] = useState(editing ? String(editing.amount) : "");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [amountText, setAmountText] = useState("");
   const [included, setIncluded] = useState<Record<string, boolean>>({});
   // Amounts the Payer typed; they survive ticking, unticking and changing the total.
   const [edited, setEdited] = useState<Record<string, number>>({});
@@ -37,9 +35,7 @@ export function PostBill({ roomId, me, editing, onBack, onPosted }: { roomId: st
         const names = rows.map((r) => r.accounts?.username ?? "").filter(Boolean);
         setUsernames(names);
         setPayer(rows.find((r) => r.account_id === me)?.accounts?.username ?? "");
-        // Editing starts from the saved split; otherwise everyone present is ticked.
-        setIncluded(Object.fromEntries(names.map((n) => [n, editing ? editing.shares.some((s) => s.username === n) : true])));
-        if (editing) setEdited(Object.fromEntries(editing.shares.map((s) => [s.username, s.amount])));
+        setIncluded(Object.fromEntries(names.map((n) => [n, true])));
       });
     return () => {
       cancelled = true;
@@ -77,15 +73,13 @@ export function PostBill({ roomId, me, editing, onBack, onPosted }: { roomId: st
     if (leftover !== 0) return setMessage(`The amounts add up to ${sum}, not the total of ${total}.`);
     setBusy(true);
     const shares = owing.map((username) => ({ username, amount: amounts[username] ?? 0 })).filter((x) => x.amount > 0 || x.username !== payer);
-    const fields = {
+    const { error } = await supabase.rpc("post_bill", {
+      p_room_id: roomId,
       p_title: title,
       p_description: description.trim() === "" ? null : description,
       p_amount: total,
       p_shares: shares,
-    };
-    const { error } = editing
-      ? await supabase.rpc("edit_bill", { p_bill_id: editing.id, ...fields })
-      : await supabase.rpc("post_bill", { p_room_id: roomId, ...fields });
+    });
     setBusy(false);
     if (error) return setMessage(error.message);
     onPosted();
@@ -94,7 +88,7 @@ export function PostBill({ roomId, me, editing, onBack, onPosted }: { roomId: st
   return (
     <section>
       <button type="button" onClick={onBack} style={link}>← Back to Room</button>
-      <h1>{editing ? "Edit Bill" : "Post a Bill"}</h1>
+      <h1>Post a Bill</h1>
       <form onSubmit={submit}>
         <p>
           <label>Title<br />
@@ -139,7 +133,7 @@ export function PostBill({ roomId, me, editing, onBack, onPosted }: { roomId: st
           {leftover === 0 ? "Amounts add up." : leftover > 0 ? `${leftover} left to assign.` : `${-leftover} over the total.`}
         </p>
         {message && <p role="alert" style={{ color: "#b00020" }}>{message}</p>}
-        <button type="submit" disabled={busy || usernames === null} style={{ fontSize: 16, padding: "8px 16px" }}>{editing ? "Save changes" : "Post Bill"}</button>
+        <button type="submit" disabled={busy || usernames === null} style={{ fontSize: 16, padding: "8px 16px" }}>Post Bill</button>
       </form>
     </section>
   );

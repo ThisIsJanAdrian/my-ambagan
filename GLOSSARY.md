@@ -47,7 +47,7 @@ _Avoid_: History, activity feed
 ### Money
 
 **Bill**:
-An expense one Member paid for, posted to a Room to request reimbursement from other Members. It is Pending until the Creator or a Moderator approves or rejects it. Only an approved Bill creates Shares.
+An expense one Member paid for, posted to a Room to request reimbursement from other Members. It takes effect as soon as it is posted and creates its Shares at once; there is no approval step. It can be Voided.
 _Avoid_: Payment, expense, invoice
 
 **Payer**:
@@ -55,17 +55,18 @@ The Member who posted a Bill and is owed the money. Always the poster.
 _Avoid_: Creditor, owner
 
 **Share**:
-The whole-peso portion of a Bill that one Member owes the Payer. Defaults to an equal split, which the Payer can edit. It is Unpaid, then Marked paid by the debtor, then Settled once the Payer confirms receipt.
+The whole-peso portion of a Bill that one Member owes the Payer. Defaults to an equal split, which the Payer can edit. It is Unpaid, then Marked paid by the debtor, then Settled once the Payer confirms receipt. If its Bill is Voided first, it is Cancelled.
 _Avoid_: Split, portion, debt
 
 **Void**:
-Cancelling an approved Bill and its unsettled Shares. Only the Creator or a Moderator can do it, and only while none of the Bill's Shares are Settled.
+Cancelling a Bill and its unsettled Shares, including any that are Marked paid. The Payer, the Creator or a Moderator can do it, and only while none of the Bill's Shares are Settled. The Voided Bill stays visible in history.
 _Avoid_: Delete, cancel, refund
 
 ## Relationships
 
 - An **Account** has one **Username** and can be a **Member** of many **Room**s.
 - A **Bill** belongs to one **Room**, has one **Payer**, and has one **Share** per Member who owes.
-- Bills posted by the **Creator** or a **Moderator** are approved automatically; the approval is recorded in the **Audit log**.
+- A **Bill** needs no approval: its **Share**s exist the moment it is posted, whoever the **Payer** is. Posting and **Void**ing are both recorded in the **Audit log**.
+- A Bill is **Void**ed by its **Payer**, the **Creator** or a **Moderator**; nobody can edit a posted Bill, so a mistake is fixed by voiding it and posting a corrected one.
 - A Member cannot leave, and cannot be kicked, while any of their **Share**s are unsettled.
 - Share amounts are whole pesos. When an equal split leaves a remainder, it goes to the **Payer** by default, and the Payer can edit the amounts.
