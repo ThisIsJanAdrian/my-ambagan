@@ -15,6 +15,8 @@ function describe({ actor_username: actor, event_type, target_username: target }
     case "member_promoted": return `${actor} promoted ${target ?? "a Member"} to Moderator`;
     case "member_kicked": return `${actor} kicked ${target ?? "a Member"}`;
     case "moderator_demoted": return `${actor} stepped down as Moderator`;
+    case "bill_posted": return `${actor} posted a Bill`;
+    case "bill_approved": return `${actor}'s Bill was approved`;
     default: return `${actor}: ${event_type.replace(/_/g, " ")}`;
   }
 }

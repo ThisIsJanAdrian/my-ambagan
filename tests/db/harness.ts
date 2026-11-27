@@ -140,6 +140,27 @@ export class Account {
     return this.run("select public.kick_member($1, $2)", [roomId, username]);
   }
 
+  /** Post a Bill as this Account; returns the Bill id. Without `shares`, the split is equal among all current Members. */
+  async postBill(
+    roomId: string,
+    bill: { title: string; description?: string | null; amount: number; shares?: { username: string; amount: number }[] },
+  ): Promise<number> {
+    const { rows } = await this.run("select public.post_bill($1, $2, $3, $4, $5::jsonb) as id", [
+      roomId,
+      bill.title,
+      bill.description ?? null,
+      bill.amount,
+      bill.shares ? JSON.stringify(bill.shares) : null,
+    ]);
+    return Number(rows[0].id);
+  }
+
+  /** This Account's own Shares in a Room, newest first. */
+  async myShares(roomId: string): Promise<{ payer_username: string; title: string; amount: number; status: string }[]> {
+    const { rows } = await this.run("select payer_username, title, amount, status from public.my_shares($1)", [roomId]);
+    return rows;
+  }
+
   /** Read a Room's Audit log as this Account, newest first. */
   async auditLog(roomId: string): Promise<{ actor_username: string; event_type: string; target_username: string | null; created_at: Date }[]> {
     const { rows } = await this.run(

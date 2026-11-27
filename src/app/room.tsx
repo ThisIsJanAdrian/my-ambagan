@@ -4,13 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { AuditLog } from "./audit-log";
 import { Members } from "./members";
+import { PostBill } from "./post-bill";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
 const menuItem = { display: "block", width: "100%", padding: 12, fontSize: 16, textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #ddd", cursor: "pointer" } as const;
 
 const POLL_MS = 5000;
 
-type View = "room" | "members" | "audit";
+type View = "room" | "members" | "audit" | "post";
+type Share = { id: number; payer_username: string; title: string; amount: number; status: string };
 
 /** The place that is the Room: its ID, the viewer's role, a menu of Room-level actions, and (later) the feed. */
 export function Room({ roomId, creatorId, me, onBack, onKicked }: {
@@ -26,6 +28,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shares, setShares] = useState<Share[] | null>(null);
   const left = useRef(false);
 
   const iAmCreator = me === creatorId;
@@ -45,11 +48,17 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
     setIsModerator(data.is_moderator);
   }, [roomId, me, onKicked]);
 
+  const loadShares = useCallback(async () => {
+    const { data, error } = await supabase.rpc("my_shares", { p_room_id: roomId });
+    if (!error) setShares(data as Share[]);
+  }, [roomId]);
+
   useEffect(() => {
     void check();
-    const timer = setInterval(() => void check(), POLL_MS);
+    void loadShares();
+    const timer = setInterval(() => { void check(); void loadShares(); }, POLL_MS);
     return () => clearInterval(timer);
-  }, [check]);
+  }, [check, loadShares]);
 
   async function copy() {
     try {
@@ -80,9 +89,11 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   const backToRoom = () => {
     setView("room");
     void check();
+    void loadShares();
   };
 
   if (view === "members") return <Members roomId={roomId} creatorId={creatorId} me={me} onBack={backToRoom} />;
+  if (view === "post") return <PostBill roomId={roomId} me={me} onBack={backToRoom} onPosted={backToRoom} />;
   if (view === "audit") return <AuditLog roomId={roomId} onBack={backToRoom} />;
 
   const role = iAmCreator ? "Creator" : isModerator ? "Moderator" : "Member";
@@ -114,9 +125,23 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
         <small style={{ marginLeft: 8 }}>You are {role === "Member" ? "a regular Member" : `the ${role}`}</small>
       </p>
       {message && <p role="alert" style={{ color: "#b00020" }}>{message}</p>}
-      {/* Feed slot: #009 and #012 replace this empty state. */}
-      <div data-slot="feed" style={{ padding: "32px 0", textAlign: "center", color: "#666" }}>
-        <p>Nothing posted yet</p>
+      <p>
+        <button type="button" onClick={() => setView("post")} style={{ fontSize: 16, padding: "8px 16px" }}>Post a Bill</button>
+      </p>
+      {/* Feed: your Shares for now; #012 adds the rest. */}
+      <div data-slot="feed">
+        {shares?.length ? (
+          <ul style={{ listStyle: "none", padding: 0 }}>
+            {shares.map((s) => (
+              <li key={s.id} style={{ padding: "12px 0", borderBottom: "1px solid #ddd" }}>
+                <div>You owe <strong>{s.payer_username}</strong> ₱{s.amount} for {s.title}</div>
+                <small>{s.status === "unpaid" ? "Unpaid" : s.status === "marked_paid" ? "Marked paid" : "Settled"}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p style={{ padding: "32px 0", textAlign: "center", color: "#666" }}>Nothing posted yet</p>
+        )}
       </div>
     </section>
   );
