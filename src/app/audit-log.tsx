@@ -17,6 +17,10 @@ function describe({ actor_username: actor, event_type, target_username: target, 
     case "moderator_demoted": return `${actor} stepped down as Moderator`;
     case "bill_posted": return `${actor} posted the Bill "${bill ?? "?"}"`;
     case "bill_approved": return `${actor}'s Bill "${bill ?? "?"}" was approved automatically`;
+    case "bill_approved_by": return `${actor} approved ${target ?? "a Member"}'s Bill "${bill ?? "?"}"`;
+    case "bill_rejected": return `${actor} rejected ${target ?? "a Member"}'s Bill "${bill ?? "?"}"`;
+    case "bill_edited": return `${actor} edited the Bill "${bill ?? "?"}"`;
+    case "bill_withdrawn": return `${actor} withdrew the Bill "${bill ?? "?"}"`;
     default: return `${actor}: ${event_type.replace(/_/g, " ")}`;
   }
 }

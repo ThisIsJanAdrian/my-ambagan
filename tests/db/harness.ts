@@ -155,6 +155,50 @@ export class Account {
     return Number(rows[0].id);
   }
 
+  /** Approve a Pending Bill as this Account. */
+  async approveBill(billId: number) {
+    return this.run("select public.approve_bill($1)", [billId]);
+  }
+
+  /** Reject a Pending Bill as this Account, with an optional note. */
+  async rejectBill(billId: number, note?: string | null) {
+    return this.run("select public.reject_bill($1, $2)", [billId, note ?? null]);
+  }
+
+  /** Edit this Account's own Pending Bill. */
+  async editBill(
+    billId: number,
+    bill: { title: string; description?: string | null; amount: number; shares?: { username: string; amount: number }[] },
+  ) {
+    return this.run("select public.edit_bill($1, $2, $3, $4, $5::jsonb)", [
+      billId,
+      bill.title,
+      bill.description ?? null,
+      bill.amount,
+      bill.shares ? JSON.stringify(bill.shares) : null,
+    ]);
+  }
+
+  /** Withdraw this Account's own Pending Bill. */
+  async withdrawBill(billId: number) {
+    return this.run("select public.withdraw_bill($1)", [billId]);
+  }
+
+  /** The Pending Bills awaiting approval in a Room, oldest first (Creator or Moderator only). */
+  async pendingBills(roomId: string): Promise<{ id: number; payer_username: string; title: string; amount: number; shares: { username: string; amount: number }[] }[]> {
+    const { rows } = await this.run("select id, payer_username, title, amount, shares from public.pending_bills($1)", [roomId]);
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
+  }
+
+  /** This Account's own Bills in a Room that are Pending or Rejected, newest first. */
+  async myBills(roomId: string): Promise<{ id: number; title: string; description: string | null; amount: number; status: string; reject_note: string | null; shares: { username: string; amount: number }[] }[]> {
+    const { rows } = await this.run(
+      "select id, title, description, amount, status, reject_note, shares from public.my_bills($1)",
+      [roomId],
+    );
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
+  }
+
   /** This Account's own Shares in a Room, newest first. */
   async myShares(roomId: string): Promise<{ payer_username: string; title: string; amount: number; status: string }[]> {
     const { rows } = await this.run("select payer_username, title, amount, status from public.my_shares($1)", [roomId]);
