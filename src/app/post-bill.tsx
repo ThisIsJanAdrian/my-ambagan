@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { assignLeftover, equalSplit } from "@/lib/split";
+import { giveLeftover, splitAmounts } from "@/lib/split";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
 
@@ -14,8 +14,8 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
   const [description, setDescription] = useState("");
   const [amountText, setAmountText] = useState("");
   const [included, setIncluded] = useState<Record<string, boolean>>({});
-  const [amounts, setAmounts] = useState<Record<string, number>>({});
-  const [edited, setEdited] = useState(false);
+  // Amounts the Payer typed; they survive ticking, unticking and changing the total.
+  const [edited, setEdited] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -44,28 +44,26 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
 
   const total = /^\d+$/.test(amountText.trim()) ? Number(amountText.trim()) : 0;
   const ticked = (usernames ?? []).filter((n) => included[n]);
-
-  // Until the Payer edits an amount, the split stays the default equal one.
-  const shown = edited ? amounts : equalSplit(total, ticked, payer);
-  const amountOf = (n: string) => (included[n] ? shown[n] ?? 0 : 0);
-  const sum = ticked.reduce((acc, n) => acc + amountOf(n), 0);
+  const amounts = splitAmounts({ total, ticked, payer, edited });
+  // The Payer's own portion counts toward the total whether or not they are ticked.
+  const owing = payer && !ticked.includes(payer) ? [...ticked, payer] : ticked;
+  const sum = owing.reduce((acc, n) => acc + (amounts[n] ?? 0), 0);
   const leftover = total - sum;
 
   function toggle(name: string) {
-    const next = { ...included, [name]: !included[name] };
-    setIncluded(next);
-    setEdited(false);
+    setIncluded({ ...included, [name]: !included[name] });
   }
 
   function edit(name: string, text: string) {
-    const value = /^\d+$/.test(text) ? Number(text) : 0;
-    setAmounts({ ...shown, [name]: value });
-    setEdited(true);
+    if (text !== "" && !/^\d+$/.test(text)) return setMessage("Amounts are whole pesos: digits only.");
+    setMessage("");
+    setEdited({ ...edited, [name]: text === "" ? 0 : Number(text) });
   }
 
-  function giveLeftover(name: string) {
-    setAmounts(assignLeftover(total, shown, name));
-    setEdited(true);
+  function assignLeftover(name: string) {
+    const next = giveLeftover(total, Object.fromEntries(owing.map((n) => [n, amounts[n] ?? 0])), name);
+    setMessage("");
+    setEdited(next);
   }
 
   async function submit(event: React.FormEvent) {
@@ -74,7 +72,7 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
     if (total <= 0) return setMessage("Enter a positive whole number of pesos.");
     if (leftover !== 0) return setMessage(`The amounts add up to ${sum}, not the total of ${total}.`);
     setBusy(true);
-    const shares = ticked.map((username) => ({ username, amount: amountOf(username) }));
+    const shares = owing.map((username) => ({ username, amount: amounts[username] ?? 0 })).filter((x) => x.amount > 0 || x.username !== payer);
     const { error } = await supabase.rpc("post_bill", {
       p_room_id: roomId,
       p_title: title,
@@ -104,29 +102,32 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
         </p>
         <p>
           <label>Amount paid (whole pesos)<br />
-            <input value={amountText} onChange={(e) => { setAmountText(e.target.value); setEdited(false); }} inputMode="numeric" pattern="[0-9]*" required style={{ width: "100%", fontSize: 16 }} />
+            <input value={amountText} onChange={(e) => setAmountText(e.target.value)} inputMode="numeric" pattern="[0-9]*" required style={{ width: "100%", fontSize: 16 }} />
           </label>
         </p>
         <h2 style={{ fontSize: 16 }}>Who is splitting this?</h2>
         {usernames === null && !message && <p>Loading…</p>}
         <ul style={{ listStyle: "none", padding: 0 }}>
-          {usernames?.map((name) => (
-            <li key={name} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid #ddd" }}>
-              <input id={`m-${name}`} type="checkbox" checked={Boolean(included[name])} onChange={() => toggle(name)} />
-              <label htmlFor={`m-${name}`} style={{ flex: 1 }}>{name}{name === payer ? " (you, the Payer)" : ""}</label>
-              <input
-                aria-label={`Amount for ${name}`}
-                value={included[name] ? String(amountOf(name)) : ""}
-                disabled={!included[name]}
-                onChange={(e) => edit(name, e.target.value)}
-                inputMode="numeric"
-                style={{ width: 90, fontSize: 16 }}
-              />
-              {included[name] && leftover !== 0 && (
-                <button type="button" onClick={() => giveLeftover(name)} title="Put the leftover on this Member">Leftover here</button>
-              )}
-            </li>
-          ))}
+          {usernames?.map((name) => {
+            const isPayer = name === payer;
+            return (
+              <li key={name} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid #ddd" }}>
+                <input id={`m-${name}`} type="checkbox" checked={Boolean(included[name])} onChange={() => toggle(name)} />
+                <label htmlFor={`m-${name}`} style={{ flex: 1 }}>{name}{isPayer ? " (you, the Payer)" : ""}</label>
+                <input
+                  aria-label={`Amount for ${name}`}
+                  value={String(amounts[name] ?? 0)}
+                  disabled={!included[name] && !isPayer}
+                  onChange={(e) => edit(name, e.target.value)}
+                  inputMode="numeric"
+                  style={{ width: 90, fontSize: 16 }}
+                />
+                {(included[name] || isPayer) && leftover !== 0 && (
+                  <button type="button" onClick={() => assignLeftover(name)} title="Put the leftover on this Member">Leftover here</button>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <p role="status" style={{ color: leftover === 0 ? "#060" : "#b00020" }}>
           {leftover === 0 ? "Amounts add up." : leftover > 0 ? `${leftover} left to assign.` : `${-leftover} over the total.`}

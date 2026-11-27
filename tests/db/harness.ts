@@ -162,9 +162,9 @@ export class Account {
   }
 
   /** Read a Room's Audit log as this Account, newest first. */
-  async auditLog(roomId: string): Promise<{ actor_username: string; event_type: string; target_username: string | null; created_at: Date }[]> {
+  async auditLog(roomId: string): Promise<{ actor_username: string; event_type: string; target_username: string | null; bill_title: string | null; created_at: Date }[]> {
     const { rows } = await this.run(
-      "select actor_username, event_type, target_username, created_at from public.room_audit_log($1)",
+      "select actor_username, event_type, target_username, bill_title, created_at from public.room_audit_log($1)",
       [roomId],
     );
     return rows;

@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Entry = { id: number; actor_username: string; event_type: string; target_username: string | null; created_at: string };
+type Entry = { id: number; actor_username: string; event_type: string; target_username: string | null; bill_title: string | null; created_at: string };
 
 /** One plain sentence per event, e.g. "ana joined". Unknown event types fall back to a readable form of the type. */
-function describe({ actor_username: actor, event_type, target_username: target }: Entry) {
+function describe({ actor_username: actor, event_type, target_username: target, bill_title: bill }: Entry) {
   switch (event_type) {
     case "room_created": return `${actor} created the Room`;
     case "member_joined": return `${actor} joined`;
@@ -15,8 +15,8 @@ function describe({ actor_username: actor, event_type, target_username: target }
     case "member_promoted": return `${actor} promoted ${target ?? "a Member"} to Moderator`;
     case "member_kicked": return `${actor} kicked ${target ?? "a Member"}`;
     case "moderator_demoted": return `${actor} stepped down as Moderator`;
-    case "bill_posted": return `${actor} posted a Bill`;
-    case "bill_approved": return `${actor}'s Bill was approved`;
+    case "bill_posted": return `${actor} posted the Bill "${bill ?? "?"}"`;
+    case "bill_approved": return `${actor}'s Bill "${bill ?? "?"}" was approved automatically`;
     default: return `${actor}: ${event_type.replace(/_/g, " ")}`;
   }
 }
