@@ -67,6 +67,7 @@ describe("voiding a Bill", () => {
     await expect(eve.voidBill(bill)).rejects.toThrow(/only the Payer, the Creator or a Moderator/i);
     await expect(db.as(null, (q) => q("select public.void_bill($1)", [bill]))).rejects.toThrow();
     await expect(ana.voidBill(999999)).rejects.toThrow(/no such bill/i);
+    await ana.voidBill(bill); // an unsettled Share would block leaving (#014)
     await ben.leaveRoom(roomId);
     await expect(ben.voidBill(bill)).rejects.toThrow(/only the Payer, the Creator or a Moderator/i);
   });
