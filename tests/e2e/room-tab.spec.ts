@@ -9,8 +9,8 @@ test("the Room tab: rename, Room ID chip, and a Member's own log", async ({ page
   await logIn(page, creator);
   await page.getByRole("button", { name: "Room", exact: true }).click();
 
-  // Default name, with the Room ID beside it; no separate Room settings card.
-  await expect(page.getByRole("heading", { name: /^Room #\d+$/ })).toBeVisible();
+  // The default name is the Room ID; no separate Room settings card.
+  await expect(page.getByRole("heading", { name: roomId })).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy Room ID" }).filter({ hasText: roomId })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Room settings" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Lock Room" })).toBeDisabled();

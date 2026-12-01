@@ -37,7 +37,7 @@ Four hyphen-separated five-letter words (e.g. `quick-snake-boots-power`) that le
 _Avoid_: Invite code, room code
 
 **Room name**:
-An optional display name (at most 40 characters) that only the Creator can give or clear. The title bar and Room switcher show it in place of the Room ID, falling back to the Room ID when none is set; the Room screen falls back to "Room #n" (n is the Room's position among the viewer's Rooms, oldest first). It never replaces the Room ID: joining is always by Room ID. Renaming is recorded in the Audit log.
+An optional display name (at most 40 characters) that only the Creator can give or clear. The title bar and Room switcher show it in place of the Room ID, falling back to the Room ID when none is set; names can repeat across Rooms, so the Room ID is the one unique label. It never replaces the Room ID: joining is always by Room ID. Renaming is recorded in the Audit log.
 _Avoid_: Title, alias
 
 **Last-opened Room**:

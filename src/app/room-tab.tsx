@@ -34,7 +34,7 @@ function sheetText(p: Pending): SheetText {
 /** The Room: its card (name, Room ID, Room actions) and the Members card with each Member's own Audit log. */
 export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Promise<void> }) {
   const { toast, banner } = useUi();
-  const { roomId, me, creatorId, roomName, roomNumber, refreshKey, refresh, reloadRooms } = ctx;
+  const { roomId, me, creatorId, roomName, refreshKey, refresh, reloadRooms } = ctx;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [copied, setCopied] = useState(false);
@@ -141,13 +141,14 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   }
 
   const text = pending ? sheetText(pending) : null;
-  const displayName = roomName ?? `Room #${roomNumber}`;
+  // Names can repeat across Rooms, so the default is the Room ID, which is always unique.
+  const displayName = roomName ?? roomId;
 
   return (
     <div className="content">
       <section className="card" aria-labelledby="room-name">
         <div className="row justify-start wrap">
-          <h2 id="room-name" className="step-4">{displayName}</h2>
+          <h2 id="room-name" className={`step-4${roomName ? "" : " mono"}`}>{displayName}</h2>
           <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copy()}>
             <span className="chip tag mono">
               {copied ? "Copied" : roomId}
@@ -228,8 +229,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
         <RenameSheet
           roomId={roomId}
           current={roomName ?? ""}
-          fallback={`Room #${roomNumber}`}
-          onClose={() => setRenaming(false)}
+                    onClose={() => setRenaming(false)}
           onRenamed={async () => {
             setRenaming(false);
             toast("Room renamed");
@@ -255,10 +255,9 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
 }
 
 /** Give the Room a name, or clear it to go back to the default. The Room ID never changes. */
-function RenameSheet({ roomId, current, fallback, onClose, onRenamed }: {
+function RenameSheet({ roomId, current, onClose, onRenamed }: {
   roomId: string;
   current: string;
-  fallback: string;
   onClose: () => void;
   onRenamed: () => void | Promise<void>;
 }) {
@@ -291,7 +290,7 @@ function RenameSheet({ roomId, current, fallback, onClose, onRenamed }: {
             aria-invalid={error ? true : undefined}
             aria-describedby="room-name-hint"
           />
-          <p className="muted small" id="room-name-hint">Leave it blank to use the default, {fallback}. Joining is still by Room ID.</p>
+          <p className="muted small" id="room-name-hint">Leave it blank to show the Room ID instead. Names can repeat, so joining is always by Room ID.</p>
           {error && <p className="field-error" role="alert">{error}</p>}
         </div>
         <div className="btn-row">

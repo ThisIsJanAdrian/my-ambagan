@@ -254,8 +254,6 @@ export type RoomCtx = {
   creatorId: string;
   /** The Creator's name for the Room, if they gave it one. */
   roomName: string | null;
-  /** 1-based position of this Room among the viewer's Rooms by creation date: the default name is "Room #n". */
-  roomNumber: number;
   refreshKey: number;
   refresh: () => void;
   /** Re-read the Room list (after a rename) so the title bar and switcher pick up the new name. */

@@ -134,10 +134,8 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     );
   }
 
-  // Rooms are listed newest first, so the oldest of my Rooms is "Room #1".
-  const roomNumber = current ? rooms.length - rooms.findIndex((r) => r.id === current.id) : 0;
   const ctx: RoomCtx | null = current
-    ? { roomId: current.id, me, creatorId: current.creator_id, roomName: current.name, roomNumber, refreshKey, refresh, reloadRooms: loadRooms }
+    ? { roomId: current.id, me, creatorId: current.creator_id, roomName: current.name, refreshKey, refresh, reloadRooms: loadRooms }
     : null;
   const hasRoom = Boolean(ctx);
 

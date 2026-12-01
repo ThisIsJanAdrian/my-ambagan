@@ -16,7 +16,7 @@ test("one Account creates a Room and a second Account joins it with the Room ID"
   await expectComfortable(page);
 
   await page.getByRole("button", { name: "Room", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /Room #\d+/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: roomId })).toBeVisible();
   await expect(page.getByText(creator.username)).toBeVisible();
   await expect(page.getByText("Creator", { exact: true })).toBeVisible();
   await expectComfortable(page);
