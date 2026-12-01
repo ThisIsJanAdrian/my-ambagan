@@ -172,7 +172,6 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 }
 .title-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); background: none; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 500; padding: 0; max-width: 100%; text-align: left; }
 .title-btn span { overflow-wrap: anywhere; }
-.copied { font-size: var(--step-1); font-weight: 600; color: var(--positive); }
 
 /* Bottom bar and the + */
 .bottombar {

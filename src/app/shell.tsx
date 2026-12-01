@@ -29,7 +29,6 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   const [posting, setPosting] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [copied, setCopied] = useState(false);
   const pullFrom = useRef<number | null>(null);
 
   const current = rooms?.find((r) => r.id === currentId) ?? null;
@@ -112,8 +111,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     if (!current) return;
     try {
       await navigator.clipboard.writeText(current.id);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      toast("Room ID copied");
     } catch {
       banner("Could not copy. Select the Room ID and copy it by hand.");
     }
@@ -159,8 +157,8 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
           </button>
-          <button type="button" className="icon-btn" aria-label={copied ? "Copied" : "Copy Room ID"} onClick={() => void copyId()}>
-            {copied ? <span className="copied">Copied</span> : <Icon name="copy" />}
+          <button type="button" className="icon-btn" aria-label="Copy Room ID" onClick={() => void copyId()}>
+            <Icon name="copy" />
           </button>
         </header>
       )}

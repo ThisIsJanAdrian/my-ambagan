@@ -37,7 +37,6 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   const { roomId, me, creatorId, roomName, refreshKey, refresh, reloadRooms } = ctx;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [copied, setCopied] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [openMember, setOpenMember] = useState<string | null>(null);
@@ -82,8 +81,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   async function copy() {
     try {
       await navigator.clipboard.writeText(roomId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      toast("Room ID copied");
     } catch {
       banner("Could not copy. Select the Room ID and copy it by hand.");
     }
@@ -151,8 +149,8 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
           <h2 id="room-name" className={`step-4${roomName ? "" : " mono"}`}>{displayName}</h2>
           <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copy()}>
             <span className="chip tag mono">
-              {copied ? "Copied" : roomId}
-              {!copied && <Icon name="copy" />}
+              {roomId}
+              <Icon name="copy" />
             </span>
           </button>
           {iAmCreator && (

@@ -13,6 +13,12 @@ test("the Room tab: rename, Room ID chip, and a Member's own log", async ({ page
   await expect(page.getByRole("heading", { name: roomId })).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy Room ID" }).filter({ hasText: roomId })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Room settings" })).toHaveCount(0);
+
+  // Copying the Room ID confirms with a toast, not by changing the chip.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy Room ID" }).filter({ hasText: roomId }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Room ID copied" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy Room ID" }).filter({ hasText: roomId })).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock Room" })).toBeDisabled();
   await expectComfortable(page);
 
