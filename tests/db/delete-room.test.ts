@@ -52,8 +52,8 @@ describe("deleting a Room", () => {
     expect(await count("room_members", "room_id = $1", [roomId])).toBe(0);
     expect(await count("bills", "room_id = $1", [roomId])).toBe(0);
     expect(await count("audit_log", "room_id = $1", [roomId])).toBe(0);
-    expect(await count("shares")).toBe(0);
-    expect(await count("share_payments")).toBe(0);
+    expect(await count("shares", "bill_id not in (select id from public.bills)")).toBe(0);
+    expect(await count("share_payments", "share_id not in (select id from public.shares)")).toBe(0);
   });
 
   it("makes the Room disappear for other Members and its ID stop existing", async () => {
