@@ -46,6 +46,17 @@ export async function markMyShareSent(debtor: TestAccount, roomId: string) {
   await rpc(debtor.token, "mark_share_paid", { p_share_id: unpaid.id });
 }
 
+/** Post a Bill as `payer` through the API: `debtor` owes the whole `amount` (the Payer keeps nothing). */
+export async function postBillOwedBy(payer: TestAccount, roomId: string, debtor: TestAccount, title: string, amount: number) {
+  await rpc(payer.token, "post_bill", {
+    p_room_id: roomId,
+    p_title: title,
+    p_description: null,
+    p_amount: amount,
+    p_shares: [{ username: debtor.username, amount }],
+  });
+}
+
 /** Create a Room as `owner` and make it their last-opened Room; returns its Room ID. */
 export async function createRoom(owner: TestAccount): Promise<string> {
   const id = await rpc<string>(owner.token, "create_room");

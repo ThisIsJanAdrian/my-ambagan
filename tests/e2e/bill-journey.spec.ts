@@ -21,6 +21,18 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("Open");
   await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("+₱100");
 
+  // The summary reads "You're owed", "You owe" and a plain signed Net; the per-person details start hidden on both layouts.
+  const summary = page.getByRole("region", { name: "Summary" });
+  await expect(summary).toContainText("You’re owed");
+  await expect(summary).toContainText("You owe");
+  await expect(summary).toContainText("Net");
+  await expect(summary).toContainText("+₱100");
+  await expect(summary.getByText("before netting")).toHaveCount(0);
+  await summary.getByRole("button", { name: "Show details" }).click();
+  await expect(summary.getByText("before netting")).toBeVisible();
+  await summary.getByRole("button", { name: "Hide details" }).click();
+  await expect(summary.getByText("before netting")).toHaveCount(0);
+
   // Opening the Bill shows its audit log in the content area and leaves the nav in view (side on desktop, bottom on phone).
   await page.getByRole("button", { name: /Dinner/ }).click();
   const detail = page.getByRole("dialog", { name: "Bill" });
@@ -43,7 +55,7 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await expectComfortable(second);
   await second.getByRole("button", { name: /Mark paid/ }).click();
   await expect(second.getByRole("status").filter({ hasText: "Marked paid" })).toBeVisible();
-  await expect(second.getByRole("heading", { name: /Needs your action/ })).toHaveCount(0);
+  await expect(second.getByRole("heading", { name: /Needs your action \(/ })).toHaveCount(0); // desktop keeps the heading, without a count
   await expect(second.getByRole("button", { name: /Dinner/ })).toContainText("Awaiting confirmation");
 
   // The Payer confirms receipt; the Bill settles.

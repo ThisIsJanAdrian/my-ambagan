@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { BillDetail } from "./bill-detail";
-import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Skeleton, failure, useUi, useWide, type RoomCtx } from "./ui";
+import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Screen, Skeleton, failure, useUi, useWide, type RoomCtx } from "./ui";
 
 type Balance = { username: string; owed_to_me: number; i_owe: number; net: number };
 type MyShare = { id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean };
@@ -13,6 +13,9 @@ type Bill = {
   share_count: number; settled_count: number; status: string;
   i_am_payer: boolean; owed_to_me: number; i_owe: number; my_share_settled: boolean | null;
 };
+
+/** On desktop the Needs your action card shows this many; the rest sit behind "See all". */
+const MAX_TASKS = 3;
 
 type Filter = "active" | "settled" | "voided";
 const FILTERS: { id: Filter; label: string }[] = [
@@ -36,6 +39,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
   const [now, setNow] = useState(() => Date.now());
   const wide = useWide();
   const [details, setDetails] = useState(false);
+  const [allTasks, setAllTasks] = useState(false);
   const [filter, setFilter] = useState<Filter>("active");
   const [mineOnly, setMineOnly] = useState(false);
   const [openBill, setOpenBill] = useState<number | null>(null);
@@ -100,6 +104,33 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
   const toPay = (shares ?? []).filter((s) => s.status === "unpaid");
   const tasks = toPay.length + (awaiting ?? []).length;
 
+  const taskItems = [
+    ...toPay.map((sh) => (
+      <li key={`s${sh.id}`} className="row">
+        <span>
+          You owe <strong>{sh.payer_username}</strong> {peso(sh.amount)} for {sh.title}
+          {sh.rejected && <><br /><span className="muted small">Your last payment was rejected</span></>}
+        </span>
+        <button type="button" className="btn small" disabled={busy} aria-label={`Mark paid ${peso(sh.amount)} to ${sh.payer_username} for ${sh.title}`} onClick={() => void act("mark_share_paid", sh.id, "Marked paid")}>
+          Mark paid
+        </button>
+      </li>
+    )),
+    ...(awaiting ?? []).map((a) => (
+      <li key={`a${a.id}`} className="stack-sm">
+        <span><strong>{a.debtor_username}</strong> says they paid you {peso(a.amount)} for {a.title}</span>
+        <span className="btn-row">
+          <button type="button" className="btn small" disabled={busy} aria-label={`Confirm ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void act("confirm_share_paid", a.id, "Payment confirmed")}>
+            Confirm
+          </button>
+          <button type="button" className="btn secondary small" disabled={busy} aria-label={`Reject ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void askReject(a)}>
+            Reject
+          </button>
+        </span>
+      </li>
+    )),
+  ];
+
   const visible = (bills ?? []).filter((b) => inFilter(b, filter) && (!mineOnly || b.i_am_payer || b.my_share_settled !== null));
   const minutes = updatedAt === null ? 0 : Math.floor((now - updatedAt) / 60_000);
 
@@ -120,17 +151,16 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
           <section className="card" aria-label="Summary">
             <div className="summary-grid">
               <div><span className="muted small">You’re owed</span><span className="big pos">{peso(owedToMe)}</span></div>
-              <div className="end"><span className="muted small">You owe</span><span className="big">{peso(iOwe)}</span></div>
+              <div className="center"><span className="muted small">You owe</span><span className="big">{peso(iOwe)}</span></div>
+              <div className="end">
+                <span className="muted small">Net</span>
+                <span className={`big ${net > 0 ? "pos" : net < 0 ? "neg" : ""}`}>{net > 0 ? "+" : net < 0 ? "−" : ""}{peso(Math.abs(net))}</span>
+              </div>
             </div>
-            <p className={`strong ${net > 0 ? "pos" : net < 0 ? "neg" : "muted"}`}>
-              {net > 0 ? `Net: you’re owed ${peso(net)}` : net < 0 ? `Net: you owe ${peso(-net)}` : "Net: all square"}
-            </p>
-            {!wide && (
-              <button type="button" className="btn text start flush" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-                {details ? "Hide details" : "Show details"}
-              </button>
-            )}
-            {(details || wide) && (
+            <button type="button" className="btn text start flush" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+              {details ? "Hide details" : "Show details"}
+            </button>
+            {details && (
               <div>
                 {balances.length === 0 && <p className="muted">You are all square.</p>}
                 <ul className="list">
@@ -149,35 +179,18 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             )}
           </section>
 
-          {tasks > 0 && (
+          {/* A phone hides this when empty and lists everything; desktop keeps a placeholder and shows a few, with See all. */}
+          {(tasks > 0 || wide) && (
             <section className="card" aria-labelledby="needs-action">
-              <h2 id="needs-action">Needs your action ({tasks})</h2>
-              <ul className="list">
-                {toPay.map((s) => (
-                  <li key={`s${s.id}`} className="row">
-                    <span>
-                      You owe <strong>{s.payer_username}</strong> {peso(s.amount)} for {s.title}
-                      {s.rejected && <><br /><span className="muted small">Your last payment was rejected</span></>}
-                    </span>
-                    <button type="button" className="btn small" disabled={busy} aria-label={`Mark paid ${peso(s.amount)} to ${s.payer_username} for ${s.title}`} onClick={() => void act("mark_share_paid", s.id, "Marked paid")}>
-                      Mark paid
-                    </button>
-                  </li>
-                ))}
-                {(awaiting ?? []).map((a) => (
-                  <li key={`a${a.id}`} className="stack-sm">
-                    <span><strong>{a.debtor_username}</strong> says they paid you {peso(a.amount)} for {a.title}</span>
-                    <span className="btn-row">
-                      <button type="button" className="btn small" disabled={busy} aria-label={`Confirm ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void act("confirm_share_paid", a.id, "Payment confirmed")}>
-                        Confirm
-                      </button>
-                      <button type="button" className="btn secondary small" disabled={busy} aria-label={`Reject ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void askReject(a)}>
-                        Reject
-                      </button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <h2 id="needs-action">Needs your action{tasks > 0 ? ` (${tasks})` : ""}</h2>
+              {tasks === 0 ? (
+                <p className="muted">Nothing needs your action right now.</p>
+              ) : (
+                <ul className="list">{taskItems.slice(0, wide ? MAX_TASKS : taskItems.length)}</ul>
+              )}
+              {wide && tasks > MAX_TASKS && (
+                <button type="button" className="btn secondary" onClick={() => setAllTasks(true)}>See all ({tasks})</button>
+              )}
             </section>
           )}
 
@@ -214,6 +227,14 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
         </>
         )}
       </div>
+
+      {allTasks && (
+        <Screen title="Needs your action" onClose={() => setAllTasks(false)} back inShell>
+          <div className="content pad-end">
+            {tasks === 0 ? <p className="empty">Nothing needs your action right now.</p> : <section className="card"><ul className="list">{taskItems}</ul></section>}
+          </div>
+        </Screen>
+      )}
 
       {openBill !== null && (
         <BillDetail

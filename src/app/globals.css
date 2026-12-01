@@ -202,7 +202,7 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 }
 
 /* Summary */
-.summary-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .summary-grid > div { display: grid; gap: var(--space-1); }
 .big { font-size: var(--step-5); font-weight: 700; font-family: var(--font-body); }
 
