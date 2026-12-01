@@ -20,6 +20,8 @@ const paths: Record<string, ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   refresh: <path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" />,
   back: <path d="M15 5l-7 7 7 7" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  kebab: <path d="M12 5h.01M12 12h.01M12 19h.01" strokeWidth="4" />,
 };
 
 export function Icon({ name }: { name: keyof typeof paths }) {
@@ -58,6 +60,9 @@ export function dateHeading(iso: string, now = new Date()): string {
   if (diff === 1) return "Yesterday";
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** A date and time, e.g. "3 Dec 2026 14:05". */
+export const stamp = (iso: string) => `${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} ${new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -243,4 +248,16 @@ export const SHARE_STATUS: Record<string, { label: string; kind?: "settled" | "p
 };
 
 /** What every Room tab needs: which Room, who is looking, and a counter that changes whenever data should be re-read. */
-export type RoomCtx = { roomId: string; me: string; creatorId: string; refreshKey: number; refresh: () => void };
+export type RoomCtx = {
+  roomId: string;
+  me: string;
+  creatorId: string;
+  /** The Creator's name for the Room, if they gave it one. */
+  roomName: string | null;
+  /** 1-based position of this Room among the viewer's Rooms by creation date: the default name is "Room #n". */
+  roomNumber: number;
+  refreshKey: number;
+  refresh: () => void;
+  /** Re-read the Room list (after a rename) so the title bar and switcher pick up the new name. */
+  reloadRooms: () => Promise<unknown>;
+};

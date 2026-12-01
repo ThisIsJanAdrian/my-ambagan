@@ -36,6 +36,7 @@ export function describe(
   const share = opts.bill ? `their Share of "${bill_title ?? "?"}"` : "their Share";
   switch (event_type) {
     case "room_created": return `${actor} created the Room`;
+    case "room_renamed": return `${actor} renamed the Room`;
     case "member_joined": return `${actor} joined`;
     case "member_rejoined": return `${actor} rejoined`;
     case "member_left": return `${actor} left`;

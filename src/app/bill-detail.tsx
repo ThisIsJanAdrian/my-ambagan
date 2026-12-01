@@ -2,19 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { describe, eventTint } from "@/lib/events";
-import { BILL_STATUS, Chip, ConfirmSheet, failure, peso, SHARE_STATUS, Screen, Skeleton, useUi, type RoomCtx } from "./ui";
+import { Timeline } from "./timeline";
+import { BILL_STATUS, Chip, ConfirmSheet, failure, peso, SHARE_STATUS, Screen, Skeleton, stamp, useUi, type RoomCtx } from "./ui";
 
 type Line = {
   bill_id: number; title: string; description: string | null; amount: number; payer_username: string; created_at: string;
   status: string; voided: boolean; share_id: number; debtor_username: string; share_amount: number; share_status: string; rejected: boolean;
 };
 type Event = { id: number; event_type: string; actor_username: string; target_username: string | null; created_at: string };
-
-const stamp = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
-};
 
 /** One Bill: header, a Share per Member, and the Bill's own event timeline. Void is offered only to those allowed. */
 export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number; ctx: RoomCtx; onClose: () => void; onVoided: () => void }) {
@@ -106,18 +101,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
 
             <section className="card" aria-labelledby="events-h">
               <h2 id="events-h">Audit log</h2>
-              <ul className="list timeline">
-                {events.map((ev) => (
-                  <li key={ev.id}>
-                    <span className={`dot ${eventTint(ev.event_type)}`} aria-hidden="true" />
-                    <span>
-                      {describe({ ...ev, bill_title: null }, { bill: false })}
-                      <br />
-                      <span className="mono muted tiny">{stamp(ev.created_at)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <Timeline entries={events.map((e) => ({ ...e, bill_title: null }))} when={stamp} bill={false} />
             </section>
           </>
         )}

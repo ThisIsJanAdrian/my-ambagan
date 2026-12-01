@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { Chip, ConfirmSheet, failure, Skeleton, useUi, type RoomCtx } from "./ui";
+import type { AuditEntry } from "@/lib/events";
+import { Timeline } from "./timeline";
+import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useUi, type RoomCtx } from "./ui";
 
 type Member = { account_id: string; is_moderator: boolean; accounts: { username: string } | null };
 type Pending =
@@ -29,13 +31,17 @@ function sheetText(p: Pending): SheetText {
   }
 }
 
-/** The Room: its card, the Members roster with the actions each viewer may use, and Room settings. */
+/** The Room: its card (name, Room ID, Room actions) and the Members card with each Member's own Audit log. */
 export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Promise<void> }) {
   const { toast, banner } = useUi();
-  const { roomId, me, creatorId, refreshKey, refresh } = ctx;
+  const { roomId, me, creatorId, roomName, roomNumber, refreshKey, refresh, reloadRooms } = ctx;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [copied, setCopied] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [openMember, setOpenMember] = useState<string | null>(null);
+  const [log, setLog] = useState<AuditEntry[] | null>(null);
 
   const load = useCallback(async (): Promise<Member[] | null> => {
     const { data, error } = await supabase
@@ -55,6 +61,20 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  // A Member's log is the Room's Audit log narrowed to them, so fetch it once one is opened.
+  useEffect(() => {
+    if (!openMember) return;
+    let cancelled = false;
+    void supabase.rpc("room_audit_log", { p_room_id: roomId }).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) return banner(failure(error));
+      setLog(data as AuditEntry[]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [openMember, roomId, refreshKey, banner]);
 
   const iAmCreator = me === creatorId;
   const iAmModerator = Boolean(members?.find((m) => m.account_id === me)?.is_moderator);
@@ -87,6 +107,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
    */
   async function ask(p: Pending) {
     banner(null);
+    setMenuFor(null);
     if (p.kind === "delete") return setPending(p);
     const rows = await load();
     if (!rows) return;
@@ -120,15 +141,33 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   }
 
   const text = pending ? sheetText(pending) : null;
+  const displayName = roomName ?? `Room #${roomNumber}`;
 
   return (
     <div className="content">
-      <section className="card" aria-label="Room">
-        <div className="row">
-          <span className="mono wrap-any">{roomId}</span>
-          <button type="button" className="btn secondary small" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+      <section className="card" aria-labelledby="room-name">
+        <div className="row justify-start wrap">
+          <h2 id="room-name" className="step-4">{displayName}</h2>
+          <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copy()}>
+            <span className="chip tag mono">
+              {copied ? "Copied" : roomId}
+              {!copied && <Icon name="copy" />}
+            </span>
+          </button>
+          {iAmCreator && (
+            <button type="button" className="icon-btn" aria-label="Rename Room" onClick={() => setRenaming(true)}>
+              <Icon name="edit" />
+            </button>
+          )}
         </div>
-        <p className="muted small">{members === null ? "…" : `${members.length} ${members.length === 1 ? "Member" : "Members"}`}</p>
+        <div className="btn-row">
+          {(iAmCreator || iAmModerator) && <button type="button" className="btn secondary" disabled title="Locking is coming soon">Lock Room</button>}
+          {iAmCreator ? (
+            <button type="button" className="btn destructive" onClick={() => void ask({ kind: "delete" })}>Delete Room</button>
+          ) : (
+            <button type="button" className="btn destructive" onClick={() => void ask({ kind: "leave" })}>Leave Room</button>
+          )}
+        </div>
       </section>
 
       <section className="card" aria-labelledby="members-h">
@@ -141,26 +180,43 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
               const username = m.accounts?.username ?? "unknown";
               const isCreator = m.account_id === creatorId;
               const self = m.account_id === me;
+              const canPromote = iAmCreator && !isCreator && !m.is_moderator;
+              const canDemote = self && m.is_moderator;
               const canKick = !self && !isCreator && (iAmCreator || (iAmModerator && !m.is_moderator));
+              const open = openMember === m.account_id;
+              const entries = (log ?? []).filter((e) => e.actor_username === username || e.target_username === username);
               return (
-                <li key={m.account_id} className="stack-xs">
-                  <span className="row justify-start wrap">
-                    <strong className="mono">{username}</strong>
-                    {self && <span className="muted small">(you)</span>}
-                    {isCreator && <Chip kind="tag">Creator</Chip>}
-                    {m.is_moderator && <Chip kind="tag">Moderator</Chip>}
-                  </span>
-                  <span className="btn-row">
-                    {iAmCreator && !isCreator && !m.is_moderator && (
-                      <button type="button" className="btn text" aria-label={`Promote ${username}`} onClick={() => void ask({ kind: "promote", username })}>Promote</button>
+                <li key={m.account_id}>
+                  <div className="member-row">
+                    <button type="button" className="member-main" aria-expanded={open} onClick={() => setOpenMember(open ? null : m.account_id)}>
+                      <strong className="mono">{username}</strong>
+                      {self && <span className="muted small">(you)</span>}
+                      {isCreator && <Chip kind="tag">Creator</Chip>}
+                      {m.is_moderator && <Chip kind="tag">Moderator</Chip>}
+                    </button>
+                    {(canPromote || canDemote || canKick) && (
+                      <div className="menu-wrap">
+                        <button type="button" className="icon-btn" aria-label={`Actions for ${username}`} aria-haspopup="menu" aria-expanded={menuFor === m.account_id} onClick={() => setMenuFor(menuFor === m.account_id ? null : m.account_id)}>
+                          <Icon name="kebab" />
+                        </button>
+                        {menuFor === m.account_id && (
+                          <>
+                            <div className="menu-scrim" onClick={() => setMenuFor(null)} />
+                            <div className="menu" role="menu">
+                              {canPromote && <button type="button" role="menuitem" className="btn text" aria-label={`Promote ${username}`} onClick={() => void ask({ kind: "promote", username })}>Promote</button>}
+                              {canDemote && <button type="button" role="menuitem" className="btn text" aria-label="Demote yourself" onClick={() => void ask({ kind: "demote" })}>Demote</button>}
+                              {canKick && <button type="button" role="menuitem" className="btn text destructive" aria-label={`Kick ${username}`} onClick={() => void ask({ kind: "kick", username })}>Kick</button>}
+                            </div>
+                          </>
+                        )}
+                      </div>
                     )}
-                    {self && m.is_moderator && (
-                      <button type="button" className="btn text" aria-label="Demote yourself" onClick={() => void ask({ kind: "demote" })}>Demote</button>
-                    )}
-                    {canKick && (
-                      <button type="button" className="btn text destructive" aria-label={`Kick ${username}`} onClick={() => void ask({ kind: "kick", username })}>Kick</button>
-                    )}
-                  </span>
+                  </div>
+                  {open && (
+                    <div className="member-log" aria-label={`Audit log for ${username}`} role="region">
+                      {log === null ? <Skeleton rows={2} /> : entries.length === 0 ? <p className="muted small">Nothing recorded for {username} yet.</p> : <Timeline entries={entries} when={stamp} />}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -168,14 +224,20 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
         )}
       </section>
 
-      <section className="card" aria-labelledby="settings-h">
-        <h2 id="settings-h">Room settings</h2>
-        {iAmCreator ? (
-          <button type="button" className="btn destructive" onClick={() => void ask({ kind: "delete" })}>Delete Room</button>
-        ) : (
-          <button type="button" className="btn destructive" onClick={() => void ask({ kind: "leave" })}>Leave Room</button>
-        )}
-      </section>
+      {renaming && (
+        <RenameSheet
+          roomId={roomId}
+          current={roomName ?? ""}
+          fallback={`Room #${roomNumber}`}
+          onClose={() => setRenaming(false)}
+          onRenamed={async () => {
+            setRenaming(false);
+            toast("Room renamed");
+            await reloadRooms();
+            refresh();
+          }}
+        />
+      )}
 
       {pending && text && (
         <ConfirmSheet
@@ -189,5 +251,54 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
         />
       )}
     </div>
+  );
+}
+
+/** Give the Room a name, or clear it to go back to the default. The Room ID never changes. */
+function RenameSheet({ roomId, current, fallback, onClose, onRenamed }: {
+  roomId: string;
+  current: string;
+  fallback: string;
+  onClose: () => void;
+  onRenamed: () => void | Promise<void>;
+}) {
+  const [name, setName] = useState(current);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await supabase.rpc("rename_room", { p_room_id: roomId, p_name: name });
+    setBusy(false);
+    if (error) return setError(failure(error).message);
+    await onRenamed();
+  }
+
+  return (
+    <Sheet title="Rename Room" onClose={onClose}>
+      <form onSubmit={save} className="stack">
+        <div className="field">
+          <label htmlFor="room-name-input">Room name</label>
+          <input
+            id="room-name-input"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={40}
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby="room-name-hint"
+          />
+          <p className="muted small" id="room-name-hint">Leave it blank to use the default, {fallback}. Joining is still by Room ID.</p>
+          {error && <p className="field-error" role="alert">{error}</p>}
+        </div>
+        <div className="btn-row">
+          <button type="button" className="btn secondary grow" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn grow" disabled={busy}>Save</button>
+        </div>
+      </form>
+    </Sheet>
   );
 }

@@ -217,11 +217,11 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 
 /* Timeline */
 .timeline > li { display: grid; grid-template-columns: 0.75rem 1fr; gap: var(--space-3); align-items: start; }
-.dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-top: 0.4rem; background: var(--muted); }
-.dot.bill { background: var(--brand); }
-.dot.pay { background: #d19a1d; }
-.dot.member { background: #4c7fd1; }
-.dot.void { background: var(--danger); }
+.dot { width: 0.75rem; height: 0.75rem; flex: none; border-radius: 50%; margin-top: 0.4rem; background: var(--muted); }
+.dot.tint-bill { background: var(--brand); }
+.dot.tint-pay { background: #d19a1d; }
+.dot.tint-member { background: #4c7fd1; }
+.dot.tint-void { background: var(--danger); }
 
 /* Overlays: full screens, sheets, toast, banner */
 .screen { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; }
@@ -330,4 +330,24 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
   .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-5); }
   .fab-float { left: auto; right: var(--space-5); bottom: var(--space-5); transform: none; width: auto; max-width: none; padding-right: 0; }
   .toast-rail { left: 14rem; bottom: var(--space-5); transform: none; width: auto; max-width: 34rem; }
+}
+
+/* Room tab: ID chip, member rows, the three-dots menu */
+.chip-btn { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; color: inherit; }
+.chip-btn .chip { gap: var(--space-1); font-weight: 500; }
+.chip .icon { width: 0.875rem; height: 0.875rem; }
+.member-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.member-main { flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); background: none; border: 0; text-align: left; cursor: pointer; padding: 0; color: inherit; }
+.menu-wrap { position: relative; flex: none; }
+.menu-scrim { position: fixed; inset: 0; z-index: 9; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 10; min-width: 9rem; display: grid; padding: var(--space-1); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.menu .btn { justify-content: flex-start; }
+.member-log { padding: var(--space-2) 0 var(--space-3) var(--space-2); }
+
+/* Desktop Home: the summary stays put while the feed scrolls on its own. */
+@media (min-width: 48rem) {
+  .home-grid { height: calc(100dvh - 3.4rem); padding-bottom: 0; align-content: stretch; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .home-left, .home-right { overflow-y: auto; min-height: 0; max-height: 100%; }
+  .home-left, .home-right { padding-bottom: var(--space-4); }
+  .home-right { padding-bottom: 5rem; }
 }

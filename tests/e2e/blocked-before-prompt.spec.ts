@@ -32,13 +32,15 @@ test("Leave and Kick blocked by unsettled Shares show the reason before any conf
 
   // The Creator cannot kick the debtor either.
   await page.getByRole("button", { name: "Room", exact: true }).click();
-  await page.getByRole("button", { name: `Kick ${debtor.username}` }).click();
+  await page.getByRole("button", { name: `Actions for ${debtor.username}` }).click();
+  await page.getByRole("menuitem", { name: `Kick ${debtor.username}` }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Lunch" })).toContainText(/unsettled Shares/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Dismiss" }).click();
 
   // A Member with no Shares can be kicked: the prompt opens, needs BYE, and the toast sits bottom left above the bar.
-  await page.getByRole("button", { name: `Kick ${spare.username}` }).click();
+  await page.getByRole("button", { name: `Actions for ${spare.username}` }).click();
+  await page.getByRole("menuitem", { name: `Kick ${spare.username}` }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   const kick = dialog.getByRole("button", { name: "Kick", exact: true });

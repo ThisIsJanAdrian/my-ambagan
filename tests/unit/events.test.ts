@@ -12,6 +12,7 @@ suite("event groups", () => {
     expect(eventGroup("share_confirmed")).toBe("payments");
     expect(eventGroup("member_kicked")).toBe("members");
     expect(eventGroup("room_created")).toBe("members");
+    expect(eventGroup("room_renamed")).toBe("members");
     expect(eventGroup("moderator_demoted")).toBe("members");
   });
 

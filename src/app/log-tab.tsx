@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { describe, eventGroup, eventTint, type AuditEntry, type EventGroup } from "@/lib/events";
+import { eventGroup, type AuditEntry, type EventGroup } from "@/lib/events";
+import { Timeline } from "./timeline";
 import { clock, failure, groupByDate, Skeleton, useUi, type RoomCtx } from "./ui";
 
 type Filter = "all" | EventGroup;
@@ -48,18 +49,7 @@ export function LogTab({ ctx }: { ctx: RoomCtx }) {
         groupByDate(shown).map((g) => (
           <section key={g.heading} className="card" aria-label={g.heading}>
             <h2 className="heading-date flush">{g.heading}</h2>
-            <ul className="list timeline">
-              {g.rows.map((e) => (
-                <li key={e.id}>
-                  <span className={`dot ${eventTint(e.event_type)}`} aria-hidden="true" />
-                  <span>
-                    {describe(e)}
-                    <br />
-                    <span className="mono muted tiny">{clock(e.created_at)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Timeline entries={g.rows} when={clock} />
           </section>
         ))
       )}

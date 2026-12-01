@@ -10,13 +10,13 @@ import { RoomActions } from "./room-actions";
 import { RoomTab } from "./room-tab";
 import { failure, Icon, Sheet, Skeleton, useUi, type RoomCtx } from "./ui";
 
-type RoomRow = { id: string; creator_id: string };
+type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
 type Tab = "home" | "room" | "log" | "more";
 
 const PULL_PX = 80;
 
-/** The Room's display name, falling back to its Room ID. There is no rename yet, so it is always the ID. */
-const roomLabel = (room: RoomRow) => room.id;
+/** The Room's display name, falling back to its Room ID. */
+const roomLabel = (room: RoomRow) => room.name ?? room.id;
 
 /** Everything after login: the title bar, the four tabs, the + and the sheets that hang off them. */
 export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut: () => void }) {
@@ -38,7 +38,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   const loadRooms = useCallback(async () => {
     const [{ data: auth }, { data: rows }, { data: last }] = await Promise.all([
       supabase.auth.getUser(),
-      supabase.from("rooms").select("id, creator_id").order("created_at", { ascending: false }),
+      supabase.from("rooms").select("id, creator_id, name, created_at").order("created_at", { ascending: false }),
       supabase.rpc("last_room"),
     ]);
     setMe(auth.user?.id ?? "");
@@ -134,7 +134,11 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     );
   }
 
-  const ctx: RoomCtx | null = current ? { roomId: current.id, me, creatorId: current.creator_id, refreshKey, refresh } : null;
+  // Rooms are listed newest first, so the oldest of my Rooms is "Room #1".
+  const roomNumber = current ? rooms.length - rooms.findIndex((r) => r.id === current.id) : 0;
+  const ctx: RoomCtx | null = current
+    ? { roomId: current.id, me, creatorId: current.creator_id, roomName: current.name, roomNumber, refreshKey, refresh, reloadRooms: loadRooms }
+    : null;
   const hasRoom = Boolean(ctx);
 
   const tabButton = (id: Tab, label: string, icon: "home" | "room" | "log" | "more") => (
