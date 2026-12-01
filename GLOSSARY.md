@@ -40,6 +40,10 @@ _Avoid_: Invite code, room code
 An optional display name the Creator can give a Room (planned). Screens show it in place of the Room ID, falling back to the Room ID when none is set. It never replaces the Room ID: joining is always by Room ID.
 _Avoid_: Title, alias
 
+**Last-opened Room**:
+The Room an Account most recently opened, remembered so login can return to it. Never returned once the Account has left that Room, been kicked from it, or the Room was deleted.
+_Avoid_: Default Room, current Room
+
 **Lock**:
 A Room state, set by the Creator or a Moderator, that blocks everyone who isn't a current Member from joining, former Members included, until it is unlocked.
 _Avoid_: Close, freeze
