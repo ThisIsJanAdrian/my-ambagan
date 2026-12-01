@@ -8,7 +8,7 @@ import { MoreTab } from "./more-tab";
 import { PostBill } from "./post-bill";
 import { RoomActions } from "./room-actions";
 import { RoomTab } from "./room-tab";
-import { Icon, Sheet, Skeleton, useUi, type RoomCtx } from "./ui";
+import { failure, Icon, Sheet, Skeleton, useUi, type RoomCtx } from "./ui";
 
 type RoomRow = { id: string; creator_id: string };
 type Tab = "home" | "room" | "log" | "more";
@@ -72,7 +72,9 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     setSwitching(false);
     banner(null);
     if (message) toast(message);
-    void supabase.rpc("set_last_room", { p_room_id: id });
+    // supabase-js calls are lazy: they only send when awaited, so a bare `void` here would never save anything.
+    const { error } = await supabase.rpc("set_last_room", { p_room_id: id });
+    if (error) banner(failure(error));
   }, [loadRooms, toast, banner]);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
