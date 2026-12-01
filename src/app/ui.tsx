@@ -201,10 +201,10 @@ export function ConfirmSheet({ title, body, confirmLabel, word, destructive, onC
   );
 }
 
-/** A full screen with a close button, used by the Post form and Bill detail. */
-export function Screen({ title, onClose, back, children }: { title: string; onClose: () => void; back?: boolean; children: ReactNode }) {
+/** A full screen with a close button. `inShell` fills only the content area, leaving the side or bottom nav in view. */
+export function Screen({ title, onClose, back, inShell, children }: { title: string; onClose: () => void; back?: boolean; inShell?: boolean; children: ReactNode }) {
   return (
-    <div className="screen" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`screen${inShell ? " in-shell" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className="screen-inner">
         <div className="screen-head">
           <button type="button" className="icon-btn" aria-label={back ? "Back" : "Close"} onClick={onClose}>

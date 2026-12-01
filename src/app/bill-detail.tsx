@@ -63,7 +63,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
   const status = head ? BILL_STATUS[head.status] ?? { label: head.status } : null;
 
   return (
-    <Screen title="Bill" onClose={onClose} back>
+    <Screen title="Bill" onClose={onClose} back inShell>
       <div className="content pad-end">
         {!head ? (
           missing ? <p className="empty">This Bill is not available.</p> : <Skeleton rows={3} />

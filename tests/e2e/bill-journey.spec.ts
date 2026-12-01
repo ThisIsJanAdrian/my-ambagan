@@ -21,6 +21,18 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("Open");
   await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("+₱100");
 
+  // Opening the Bill shows its audit log in the content area and leaves the nav in view (side on desktop, bottom on phone).
+  await page.getByRole("button", { name: /Dinner/ }).click();
+  const detail = page.getByRole("dialog", { name: "Bill" });
+  await expect(detail.getByRole("heading", { name: "Audit log" })).toBeVisible();
+  await expect(detail).toContainText(`${payer.username} posted this Bill`);
+  const [d, nav] = [await detail.boundingBox(), await page.getByRole("navigation", { name: "Main" }).boundingBox()];
+  const overlap = d!.x < nav!.x + nav!.width && d!.x + d!.width > nav!.x && d!.y < nav!.y + nav!.height && d!.y + d!.height > nav!.y;
+  expect(overlap, "Bill detail must not cover the nav").toBe(false);
+  await expectComfortable(page);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(detail).toHaveCount(0);
+
   // The other Member marks their Share paid.
   const second = await otherSession(browser, page);
   await logIn(second, debtor);

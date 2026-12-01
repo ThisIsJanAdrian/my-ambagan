@@ -107,16 +107,6 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
 
-  async function copyId() {
-    if (!current) return;
-    try {
-      await navigator.clipboard.writeText(current.id);
-      toast("Room ID copied");
-    } catch {
-      banner("Could not copy. Select the Room ID and copy it by hand.");
-    }
-  }
-
   const onTouchStart = (e: React.TouchEvent) => {
     pullFrom.current = window.scrollY <= 0 ? e.touches[0].clientY : null;
   };
@@ -156,9 +146,6 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
           <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} onClick={() => setSwitching(true)}>
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
-          </button>
-          <button type="button" className="icon-btn" aria-label="Copy Room ID" onClick={() => void copyId()}>
-            <Icon name="copy" />
           </button>
         </header>
       )}

@@ -350,3 +350,10 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
   .home-left, .home-right { padding-bottom: var(--space-4); }
   .home-right { padding-bottom: 5rem; }
 }
+
+/* A screen that keeps the nav in view: below the bottom bar on a phone, right of the sidebar on desktop. */
+.screen.in-shell { z-index: 5; bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom)); }
+.screen.in-shell .screen-inner { max-width: 40rem; }
+@media (min-width: 48rem) {
+  .screen.in-shell { left: 14rem; bottom: 0; }
+}
