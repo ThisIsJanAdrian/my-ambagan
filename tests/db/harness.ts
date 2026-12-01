@@ -219,4 +219,75 @@ export class Account {
     );
     return rows;
   }
+
+  /** Every Bill in a Room, as this Account sees it (Members only). */
+  async roomBills(roomId: string): Promise<RoomBill[]> {
+    const { rows } = await this.run(
+      `select id, title, amount, payer_username, created_at, voided, share_count, settled_count, status,
+              i_am_payer, owed_to_me, i_owe, my_share_settled
+         from public.room_bills($1)`,
+      [roomId],
+    );
+    return rows.map((r) => ({ ...r, id: Number(r.id), share_count: Number(r.share_count), settled_count: Number(r.settled_count) }));
+  }
+
+  /** One Bill with a line per Share (Members of its Room only). */
+  async billDetail(billId: number): Promise<BillDetailLine[]> {
+    const { rows } = await this.run(
+      `select bill_id, title, description, amount, payer_username, created_at, status, voided,
+              share_id, debtor_username, share_amount, share_status, rejected
+         from public.bill_detail($1)`,
+      [billId],
+    );
+    return rows.map((r) => ({ ...r, bill_id: Number(r.bill_id), share_id: Number(r.share_id) }));
+  }
+
+  /** The event history of one Bill, newest first. */
+  async billEvents(billId: number): Promise<{ event_type: string; actor_username: string; target_username: string | null; created_at: Date }[]> {
+    const { rows } = await this.run("select event_type, actor_username, target_username, created_at from public.bill_events($1)", [billId]);
+    return rows;
+  }
+
+  /** Record the Room this Account just opened. */
+  async setLastRoom(roomId: string) {
+    return this.run("select public.set_last_room($1)", [roomId]);
+  }
+
+  /** The Room to reopen after login, or null. */
+  async lastRoom(): Promise<string | null> {
+    const { rows } = await this.run("select public.last_room() as room_id");
+    return rows[0].room_id;
+  }
 }
+
+export type RoomBill = {
+  id: number;
+  title: string;
+  amount: number;
+  payer_username: string;
+  created_at: Date;
+  voided: boolean;
+  share_count: number;
+  settled_count: number;
+  status: "open" | "awaiting_confirmation" | "settled" | "voided";
+  i_am_payer: boolean;
+  owed_to_me: number;
+  i_owe: number;
+  my_share_settled: boolean | null;
+};
+
+export type BillDetailLine = {
+  bill_id: number;
+  title: string;
+  description: string | null;
+  amount: number;
+  payer_username: string;
+  created_at: Date;
+  status: string;
+  voided: boolean;
+  share_id: number;
+  debtor_username: string;
+  share_amount: number;
+  share_status: string;
+  rejected: boolean;
+};
