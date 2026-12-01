@@ -6,12 +6,13 @@ import { AuditLog } from "./audit-log";
 import { Members } from "./members";
 import { BillsPanel } from "./bills-panel";
 import { PostBill } from "./post-bill";
-import { AwaitingConfirmation, SettledHistory, useShareAction } from "./settlement";
+import { AwaitingConfirmation, SettledHistory, VoidedBills, useShareAction } from "./settlement";
+import { Summary } from "./summary";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
 const menuItem = { display: "block", width: "100%", padding: 12, fontSize: 16, textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #ddd", cursor: "pointer" } as const;
 
-const POLL_MS = 5000;
+const PULL_PX = 80;
 
 type View = "room" | "members" | "audit" | "post" | "history";
 type Share = { id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean };
@@ -31,8 +32,10 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shares, setShares] = useState<Share[] | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const left = useRef(false);
-  const settle = useShareAction(() => void loadShares());
+  const pullFrom = useRef<number | null>(null);
+  const settle = useShareAction(() => refresh());
 
   const iAmCreator = me === creatorId;
 
@@ -56,12 +59,30 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
     if (!error) setShares(data as Share[]);
   }, [roomId]);
 
-  useEffect(() => {
+  // The feed refetches on open, when the tab regains focus and on pull-to-refresh. No live subscriptions.
+  const refresh = useCallback(() => {
     void check();
     void loadShares();
-    const timer = setInterval(() => { void check(); void loadShares(); }, POLL_MS);
-    return () => clearInterval(timer);
+    setRefreshKey((k) => k + 1);
   }, [check, loadShares]);
+
+  useEffect(() => {
+    refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refresh]);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    pullFrom.current = window.scrollY <= 0 ? e.touches[0].clientY : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const from = pullFrom.current;
+    pullFrom.current = null;
+    if (from !== null && e.changedTouches[0].clientY - from > PULL_PX) refresh();
+  };
 
   async function copy() {
     try {
@@ -91,8 +112,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
 
   const backToRoom = () => {
     setView("room");
-    void check();
-    void loadShares();
+    refresh();
   };
 
   if (view === "members") return <Members roomId={roomId} creatorId={creatorId} me={me} onBack={backToRoom} />;
@@ -104,6 +124,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
         <button type="button" onClick={backToRoom} style={link}>← Back to Room</button>
         <h1>Settled</h1>
         <SettledHistory roomId={roomId} />
+        <VoidedBills roomId={roomId} />
       </section>
     );
   }
@@ -112,7 +133,7 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   const role = iAmCreator ? "Creator" : isModerator ? "Moderator" : "Member";
 
   return (
-    <section>
+    <section onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <button type="button" onClick={onBack} style={link}>
         ← Back to Rooms
       </button>
@@ -142,10 +163,11 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
       <p>
         <button type="button" onClick={() => setView("post")} style={{ fontSize: 16, padding: "8px 16px" }}>Post a Bill</button>
       </p>
-      <AwaitingConfirmation roomId={roomId} />
-      <BillsPanel roomId={roomId} />
+      <Summary roomId={roomId} refreshKey={refreshKey} />
+      <AwaitingConfirmation roomId={roomId} refreshKey={refreshKey} onChanged={refresh} />
+      <BillsPanel roomId={roomId} refreshKey={refreshKey} onChanged={refresh} />
       {settle.message && <p role="alert" style={{ color: "#b00020" }}>{settle.message}</p>}
-      {/* Feed: your active Shares for now (Settled ones live in History); #012 adds the rest. */}
+      {/* Feed: your active Shares for now (Settled ones live under Settled). */}
       <div data-slot="feed">
         {activeShares?.length ? (
           <ul style={{ listStyle: "none", padding: 0 }}>
