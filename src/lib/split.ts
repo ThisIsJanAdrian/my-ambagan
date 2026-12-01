@@ -24,9 +24,3 @@ export function splitAmounts({ total, ticked, payer, edited }: {
   if (!(payer in edited)) out[payer] += remainder;
   return out;
 }
-
-/** Put whatever is unassigned (total minus the sum) on one Member, never below zero. Others stay as they are. */
-export function giveLeftover(total: number, amounts: Record<string, number>, to: string): Record<string, number> {
-  const sum = Object.values(amounts).reduce((a, b) => a + b, 0);
-  return { ...amounts, [to]: Math.max(0, (amounts[to] ?? 0) + (total - sum)) };
-}
