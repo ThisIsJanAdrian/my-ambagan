@@ -194,8 +194,8 @@ export class Account {
   }
 
   /** Settled Shares this Account paid or was paid. */
-  async settledHistory(roomId: string): Promise<{ id: number; payer_username: string; debtor_username: string; title: string; amount: number }[]> {
-    const { rows } = await this.run("select id, payer_username, debtor_username, title, amount from public.settled_history($1)", [roomId]);
+  async settledShares(roomId: string): Promise<{ id: number; payer_username: string; debtor_username: string; title: string; amount: number }[]> {
+    const { rows } = await this.run("select id, payer_username, debtor_username, title, amount from public.settled_shares($1)", [roomId]);
     return rows.map((r) => ({ ...r, id: Number(r.id) }));
   }
 

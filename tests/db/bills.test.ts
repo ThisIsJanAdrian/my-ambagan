@@ -20,7 +20,8 @@ async function setup() {
   return { ana, ben, cat, roomId };
 }
 
-const shareCount = async () => Number((await db.superuser("select count(*)::int as n from public.shares")).rows[0].n);
+const shareCount = async (roomId: string) =>
+  Number((await db.superuser("select count(*)::int as n from public.shares s join public.bills b on b.id = s.bill_id where b.room_id = $1", [roomId])).rows[0].n);
 
 describe("posting a Bill as the Creator", () => {
   it("takes effect at once and creates one Unpaid Share per debtor, never for the Payer", async () => {
@@ -29,7 +30,7 @@ describe("posting a Bill as the Creator", () => {
     expect(await ben.myShares(roomId)).toMatchObject([{ payer_username: "ana", title: "Dinner", amount: 100, status: "unpaid" }]);
     expect(await cat.myShares(roomId)).toHaveLength(1);
     expect(await ana.myShares(roomId)).toEqual([]);
-    expect(await shareCount()).toBe(2);
+    expect(await shareCount(roomId)).toBe(2);
   });
 
   it("splits equally in whole pesos with the remainder going to the Payer", async () => {
@@ -94,7 +95,7 @@ describe("the sum check and other refusals", () => {
     await expect(
       ana.postBill(roomId, { title: "Dinner", amount: 100, shares: [{ username: "ben", amount: 70 }, { username: "ana", amount: 50 }] }),
     ).rejects.toThrow(/add up to 120/i);
-    expect(await shareCount()).toBe(0);
+    expect(await shareCount(roomId)).toBe(0);
   });
 
   it("refuses a missing title and a non-positive or fractional amount", async () => {
@@ -139,13 +140,14 @@ describe("who is charged", () => {
     const dan = await db.createAccountNamed("dan");
     await dan.joinRoom(roomId);
     expect(await dan.myShares(roomId)).toEqual([]);
-    expect(await shareCount()).toBe(2);
+    expect(await shareCount(roomId)).toBe(2);
   });
 
   it("only shows a debtor their own Shares, and only to current Members", async () => {
     const { ana, ben, roomId } = await setup();
-    await ana.postBill(roomId, { title: "Dinner", amount: 300 });
+    const dinner = await ana.postBill(roomId, { title: "Dinner", amount: 300 });
     expect(await ben.myShares(roomId)).toHaveLength(1);
+    await ana.voidBill(dinner); // an unsettled Share would block leaving (#014)
     await ben.leaveRoom(roomId);
     expect(await ben.myShares(roomId)).toEqual([]);
   });
@@ -163,7 +165,7 @@ describe("posting as a regular Member", () => {
     const { ana, ben, cat, roomId } = await setup();
     await ben.postBill(roomId, { title: "Lunch", amount: 300 });
     expect(await cat.myShares(roomId)).toMatchObject([{ payer_username: "ben", title: "Lunch", amount: 100, status: "unpaid" }]);
-    expect(await shareCount()).toBe(2);
+    expect(await shareCount(roomId)).toBe(2);
     const types = (await ana.auditLog(roomId)).map((e) => e.event_type);
     expect(types[0]).toBe("bill_posted");
     expect(types).not.toContain("bill_approved");

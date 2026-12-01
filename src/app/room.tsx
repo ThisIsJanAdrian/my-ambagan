@@ -6,7 +6,7 @@ import { AuditLog } from "./audit-log";
 import { Members } from "./members";
 import { BillsPanel } from "./bills-panel";
 import { PostBill } from "./post-bill";
-import { AwaitingConfirmation, SettledHistory, VoidedBills, useShareAction } from "./settlement";
+import { AwaitingConfirmation, SettledShares, VoidedBills, useShareAction } from "./settlement";
 import { Summary } from "./summary";
 
 const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
@@ -14,7 +14,7 @@ const menuItem = { display: "block", width: "100%", padding: 12, fontSize: 16, t
 
 const PULL_PX = 80;
 
-type View = "room" | "members" | "audit" | "post" | "history";
+type View = "room" | "members" | "audit" | "post" | "settled";
 type Share = { id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean };
 
 /** The place that is the Room: its ID, the viewer's role, a menu of Room-level actions, and (later) the feed. */
@@ -105,6 +105,17 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
     onBack();
   }
 
+  async function deleteRoom() {
+    if (!window.confirm("Delete this Room? Everything in it, including the Audit log, will be permanently lost for every Member. Any unsettled Shares (money still owed between Members) will be lost too. This cannot be undone.")) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await supabase.rpc("delete_room", { p_room_id: roomId });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    left.current = true;
+    onBack();
+  }
+
   function open(next: View) {
     setMenuOpen(false);
     setView(next);
@@ -118,12 +129,12 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
   if (view === "members") return <Members roomId={roomId} creatorId={creatorId} me={me} onBack={backToRoom} />;
   if (view === "post") return <PostBill roomId={roomId} me={me} onBack={backToRoom} onPosted={backToRoom} />;
   if (view === "audit") return <AuditLog roomId={roomId} onBack={backToRoom} />;
-  if (view === "history") {
+  if (view === "settled") {
     return (
       <section>
         <button type="button" onClick={backToRoom} style={link}>← Back to Room</button>
         <h1>Settled</h1>
-        <SettledHistory roomId={roomId} />
+        <SettledShares roomId={roomId} />
         <VoidedBills roomId={roomId} />
       </section>
     );
@@ -145,8 +156,13 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
         {menuOpen && (
           <div role="menu" style={{ position: "absolute", right: 0, top: "100%", background: "#fff", border: "1px solid #ddd", minWidth: 180, zIndex: 1 }}>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("members")}>Members</button>
-            <button role="menuitem" type="button" style={menuItem} onClick={() => open("history")}>Settled</button>
+            <button role="menuitem" type="button" style={menuItem} onClick={() => open("settled")}>Settled</button>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("audit")}>Audit log</button>
+            {iAmCreator && (
+              <button role="menuitem" type="button" style={{ ...menuItem, color: "#b00020" }} disabled={busy} onClick={() => { setMenuOpen(false); void deleteRoom(); }}>
+                Delete Room
+              </button>
+            )}
             {!iAmCreator && (
               <button role="menuitem" type="button" style={{ ...menuItem, color: "#b00020" }} disabled={busy} onClick={() => { setMenuOpen(false); void leave(); }}>
                 Leave

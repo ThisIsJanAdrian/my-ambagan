@@ -64,11 +64,22 @@ describe("voiding a Bill", () => {
     const { ana, ben, roomId } = await setup();
     const bill = await ben.postBill(roomId, { title: "Lunch", amount: 400 });
     const eve = await db.createAccountNamed("eve");
-    await expect(eve.voidBill(bill)).rejects.toThrow(/only the Payer, the Creator or a Moderator/i);
+    await expect(eve.voidBill(bill)).rejects.toThrow(/no such bill/i);
     await expect(db.as(null, (q) => q("select public.void_bill($1)", [bill]))).rejects.toThrow();
     await expect(ana.voidBill(999999)).rejects.toThrow(/no such bill/i);
+    await ana.voidBill(bill); // an unsettled Share would block leaving (#014)
     await ben.leaveRoom(roomId);
-    await expect(ben.voidBill(bill)).rejects.toThrow(/only the Payer, the Creator or a Moderator/i);
+    await expect(ben.voidBill(bill)).rejects.toThrow(/no such bill/i);
+  });
+
+  it("gives outsiders the same error for a real Bill and a missing one", async () => {
+    const { ben, roomId } = await setup();
+    const bill = await ben.postBill(roomId, { title: "Lunch", amount: 400 });
+    const eve = await db.createAccountNamed("eve");
+    const real = await eve.voidBill(bill).catch((e: Error) => e.message);
+    const missing = await eve.voidBill(999999).catch((e: Error) => e.message);
+    expect(real).toBe(missing);
+    expect(real).toMatch(/no such bill/i);
   });
 
   it("refuses a Moderator who stepped down", async () => {

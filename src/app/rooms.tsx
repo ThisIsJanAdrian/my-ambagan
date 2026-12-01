@@ -55,6 +55,19 @@ export function Rooms({ username }: { username: string }) {
     await load();
   }
 
+  async function deleteAccount() {
+    if (!window.confirm("Delete your Account? Your email and password are removed and you can never log in again. Your Username \"" + username + "\" is retired for good and stays visible in past Audit logs and Bills. You will be removed from every Room. This cannot be undone.")) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await supabase.rpc("delete_account");
+    if (error) {
+      setBusy(false);
+      return setMessage(error.message);
+    }
+    await supabase.auth.signOut();
+    window.location.reload();
+  }
+
   if (openRoom) {
     return (
       <RoomScreen
@@ -68,7 +81,7 @@ export function Rooms({ username }: { username: string }) {
         onKicked={() => {
           setOpenRoom(null);
           setJoined(false);
-          setMessage("You were removed from that Room.");
+          setMessage("You are no longer in that Room (you were removed, or it was deleted).");
           void load();
         }}
       />
@@ -108,6 +121,9 @@ export function Rooms({ username }: { username: string }) {
           </li>
         ))}
       </ul>
+      <button type="button" onClick={deleteAccount} disabled={busy} style={{ marginTop: 32, background: "none", border: 0, padding: 0, color: "#b00020", textDecoration: "underline", cursor: "pointer", font: "inherit" }}>
+        Delete my Account
+      </button>
     </main>
   );
 }
