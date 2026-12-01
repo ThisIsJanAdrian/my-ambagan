@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <UiProvider>
       {username === null ? (
-        <div className="column"><Auth onEnter={setUsername} /></div>
+        <Auth onEnter={setUsername} />
       ) : (
         <Shell username={username} onLoggedOut={() => setUsername(null)} />
       )}

@@ -299,3 +299,13 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 .row > * { min-width: 0; }
 @media (max-width: 24rem) { .big { font-size: var(--step-4); } }
 .row > .icon-btn, .row > .btn { min-width: var(--tap); flex-shrink: 0; }
+
+/* Login and sign-up on a wide screen: the brand on the left half, the card on the right half, edge to edge. */
+@media (min-width: 48rem) {
+  .auth { flex-direction: row; }
+  .auth-top { flex: 1 1 0; min-width: 0; align-content: center; padding: 4rem; gap: var(--space-3); }
+  .auth-top .wordmark { font-size: 3.5rem; }
+  .auth-top .tagline { font-size: var(--step-4); }
+  .auth-sheet { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 0; padding: 2rem; }
+  .auth-form { width: 100%; max-width: 26rem; background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; padding: 2rem; }
+}
