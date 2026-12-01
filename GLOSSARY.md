@@ -36,6 +36,10 @@ _Avoid_: Group, party
 Four hyphen-separated five-letter words (e.g. `quick-snake-boots-power`) that lets an Account join a Room.
 _Avoid_: Invite code, room code
 
+**Room name**:
+An optional display name the Creator can give a Room (planned). Screens show it in place of the Room ID, falling back to the Room ID when none is set. It never replaces the Room ID: joining is always by Room ID.
+_Avoid_: Title, alias
+
 **Lock**:
 A Room state, set by the Creator or a Moderator, that blocks everyone who isn't a current Member from joining, former Members included, until it is unlocked.
 _Avoid_: Close, freeze
@@ -57,6 +61,14 @@ _Avoid_: Creditor, owner
 **Share**:
 The whole-peso portion of a Bill that one Member owes the Payer. Defaults to an equal split, which the Payer can edit. It is Unpaid, then Marked paid by the debtor, then Settled once the Payer confirms receipt. The Payer can instead reject a Marked-paid claim, which returns the Share to Unpaid. Each step is stored as a payment record. Settled Shares leave the active feed and stay under Settled. If its Bill is Voided first, it is Cancelled.
 _Avoid_: Split, portion, debt
+
+**Bill status**:
+Derived from a Bill's Shares, never stored on its own. **Open** while any Share is Unpaid; **Awaiting confirmation** when some Share is Marked paid and none is Unpaid; **Settled** when every Share is Settled; **Voided** when it has been Voided. A Bill is Active until it is Settled or Voided, so it stays in the Room's feed while any other Member still owes on it.
+_Avoid_: State, stage
+
+**Needs your action**:
+The Shares a Member must act on now: their own Unpaid Shares (to mark paid) and Marked-paid Shares awaiting their confirmation as Payer. Shown first on the Room's Home screen and hidden when empty.
+_Avoid_: Inbox, to-do, notifications
 
 **Void**:
 Cancelling a Bill and its unsettled Shares, including any that are Marked paid. The Payer, the Creator or a Moderator can do it, and only while none of the Bill's Shares are Settled. The Voided Bill stays visible in history.
