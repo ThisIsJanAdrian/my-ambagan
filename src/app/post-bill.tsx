@@ -42,13 +42,15 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
     };
   }, [roomId, me]);
 
-  const total = /^\d+$/.test(amountText.trim()) ? Number(amountText.trim()) : 0;
+  const total = /^\d{1,9}$/.test(amountText.trim()) ? Number(amountText.trim()) : 0;
   const ticked = (usernames ?? []).filter((n) => included[n]);
   const amounts = splitAmounts({ total, ticked, payer, edited });
   // The Payer's own portion counts toward the total whether or not they are ticked.
   const owing = payer && !ticked.includes(payer) ? [...ticked, payer] : ticked;
   const sum = owing.reduce((acc, n) => acc + (amounts[n] ?? 0), 0);
   const leftover = total - sum;
+  // A ticked non-Payer Member must owe something; the server rejects the whole Bill otherwise.
+  const zeroTicked = ticked.filter((n) => n !== payer && (amounts[n] ?? 0) <= 0);
 
   function toggle(name: string) {
     setIncluded({ ...included, [name]: !included[name] });
@@ -69,7 +71,8 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setMessage("");
-    if (total <= 0) return setMessage("Enter a positive whole number of pesos.");
+    if (total <= 0) return setMessage("Enter a positive whole number of pesos (at most 9 digits).");
+    if (zeroTicked.length) return setMessage(`Untick or give an amount to: ${zeroTicked.join(", ")}.`);
     if (leftover !== 0) return setMessage(`The amounts add up to ${sum}, not the total of ${total}.`);
     setBusy(true);
     const shares = owing.map((username) => ({ username, amount: amounts[username] ?? 0 })).filter((x) => x.amount > 0 || x.username !== payer);
@@ -102,7 +105,7 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
         </p>
         <p>
           <label>Amount paid (whole pesos)<br />
-            <input value={amountText} onChange={(e) => setAmountText(e.target.value)} inputMode="numeric" pattern="[0-9]*" required style={{ width: "100%", fontSize: 16 }} />
+            <input value={amountText} onChange={(e) => setAmountText(e.target.value)} maxLength={9} inputMode="numeric" pattern="[0-9]*" required style={{ width: "100%", fontSize: 16 }} />
           </label>
         </p>
         <h2 style={{ fontSize: 16 }}>Who is splitting this?</h2>
@@ -132,8 +135,9 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
         <p role="status" style={{ color: leftover === 0 ? "#060" : "#b00020" }}>
           {leftover === 0 ? "Amounts add up." : leftover > 0 ? `${leftover} left to assign.` : `${-leftover} over the total.`}
         </p>
+        {zeroTicked.length > 0 && <p role="status" style={{ color: "#b00020" }}>Ticked with no amount: {zeroTicked.join(", ")}. Untick them or give them an amount.</p>}
         {message && <p role="alert" style={{ color: "#b00020" }}>{message}</p>}
-        <button type="submit" disabled={busy || usernames === null} style={{ fontSize: 16, padding: "8px 16px" }}>Post Bill</button>
+        <button type="submit" disabled={busy || usernames === null || zeroTicked.length > 0} style={{ fontSize: 16, padding: "8px 16px" }}>Post Bill</button>
       </form>
     </section>
   );

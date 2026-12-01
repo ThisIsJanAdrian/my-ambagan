@@ -68,7 +68,7 @@ export function Rooms({ username }: { username: string }) {
         onKicked={() => {
           setOpenRoom(null);
           setJoined(false);
-          setMessage("You were removed from that Room.");
+          setMessage("You are no longer in that Room (you were removed, or it was deleted).");
           void load();
         }}
       />

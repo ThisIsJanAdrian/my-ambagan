@@ -161,22 +161,22 @@ describe("confirming and rejecting", () => {
   });
 });
 
-describe("history", () => {
+describe("settled", () => {
   it("keeps Settled Shares reachable for both the debtor and the Payer, and only for them", async () => {
     const { ana, ben, cat, roomId, catShare } = await setup();
     await cat.markPaid(catShare.id);
     await ben.confirmPaid(catShare.id);
     const expected = [{ id: catShare.id, payer_username: "ben", debtor_username: "cat", title: "Lunch", amount: 100 }];
-    expect(await cat.settledHistory(roomId)).toEqual(expected);
-    expect(await ben.settledHistory(roomId)).toEqual(expected);
-    expect(await ana.settledHistory(roomId)).toEqual([]);
+    expect(await cat.settledShares(roomId)).toEqual(expected);
+    expect(await ben.settledShares(roomId)).toEqual(expected);
+    expect(await ana.settledShares(roomId)).toEqual([]);
   });
 
   it("is empty for non-Members and omits Shares that are not Settled", async () => {
     const { ben, cat, roomId, catShare } = await setup();
     await cat.markPaid(catShare.id);
-    expect(await ben.settledHistory(roomId)).toEqual([]);
+    expect(await ben.settledShares(roomId)).toEqual([]);
     const eve = await db.createAccountNamed("eve");
-    expect(await eve.settledHistory(roomId)).toEqual([]);
+    expect(await eve.settledShares(roomId)).toEqual([]);
   });
 });

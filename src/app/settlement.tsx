@@ -53,11 +53,11 @@ export function AwaitingConfirmation({ roomId, refreshKey, onChanged }: { roomId
 }
 
 /** Settled Shares the viewer paid or was paid: out of the active feed, still reachable here. */
-export function SettledHistory({ roomId }: { roomId: string }) {
+export function SettledShares({ roomId }: { roomId: string }) {
   const [items, setItems] = useState<Settled[]>([]);
   useEffect(() => {
     let cancelled = false;
-    void supabase.rpc("settled_history", { p_room_id: roomId }).then(({ data, error }) => {
+    void supabase.rpc("settled_shares", { p_room_id: roomId }).then(({ data, error }) => {
       if (!cancelled && !error) setItems(data as Settled[]);
     });
     return () => {
@@ -65,7 +65,7 @@ export function SettledHistory({ roomId }: { roomId: string }) {
     };
   }, [roomId]);
   return (
-    <div data-slot="history">
+    <div data-slot="settled-shares">
       <h2 style={{ fontSize: 16 }}>Settled</h2>
       {!items.length && <p style={{ color: "#666" }}>Nothing settled yet</p>}
       <ul style={{ listStyle: "none", padding: 0 }}>
