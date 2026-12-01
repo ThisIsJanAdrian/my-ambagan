@@ -79,6 +79,18 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
     refresh();
   }, [banner, toast, refresh]);
 
+  /** Make sure the payment still waits for me before asking, so a stale Reject is explained up front. */
+  async function askReject(a: Awaiting) {
+    banner(null);
+    const { data, error } = await supabase.rpc("awaiting_confirmation", { p_room_id: roomId });
+    if (error) return banner(failure(error));
+    if (!(data as Awaiting[]).some((x) => x.id === a.id)) {
+      banner("That payment is no longer waiting for your confirmation. The list has been refreshed.");
+      return refresh();
+    }
+    setRejecting(a);
+  }
+
   const loading = !balances || !shares || !awaiting || !bills;
   const owedToMe = (balances ?? []).reduce((sum, b) => sum + b.owed_to_me, 0);
   const iOwe = (balances ?? []).reduce((sum, b) => sum + b.i_owe, 0);
@@ -155,7 +167,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
                       <button type="button" className="btn small" disabled={busy} aria-label={`Confirm ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void act("confirm_share_paid", a.id, "Payment confirmed")}>
                         Confirm
                       </button>
-                      <button type="button" className="btn secondary small" disabled={busy} aria-label={`Reject ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => setRejecting(a)}>
+                      <button type="button" className="btn secondary small" disabled={busy} aria-label={`Reject ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void askReject(a)}>
                         Reject
                       </button>
                     </span>

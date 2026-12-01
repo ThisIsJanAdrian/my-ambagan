@@ -99,7 +99,6 @@ button, input, textarea { font: inherit; color: inherit; }
   position: relative;
 }
 @media (min-width: 48rem) {
-  body { background: color-mix(in srgb, var(--bg) 70%, #000 8%); }
   .column { border-inline: 1px solid var(--border); }
 }
 .content { padding: var(--space-4); padding-bottom: 8.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
@@ -235,9 +234,13 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
   .scrim { align-items: center; }
   .sheet { border-radius: 1.25rem; }
 }
+/* Toasts float at the bottom left of the column, just above the bottom bar. */
+.toast-rail {
+  position: fixed; bottom: 4.5rem; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 40;
+  padding: 0 var(--space-4); pointer-events: none; display: flex; justify-content: flex-start;
+}
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 5.25rem; z-index: 40; max-width: calc(100% - 2rem);
-  background: var(--text); color: var(--bg); padding: var(--space-3) var(--space-4); border-radius: 999px; font-size: var(--step-2); font-weight: 600;
+  max-width: 100%; background: var(--text); color: var(--bg); padding: var(--space-3) var(--space-4); border-radius: 999px; font-size: var(--step-2); font-weight: 600;
 }
 .banner {
   position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 50;

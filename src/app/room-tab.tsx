@@ -37,15 +37,19 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   const [pending, setPending] = useState<Pending | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<Member[] | null> => {
     const { data, error } = await supabase
       .from("room_members")
       .select("account_id, is_moderator, accounts(username)")
       .eq("room_id", roomId)
       .is("left_at", null)
       .order("joined_at");
-    if (error) return banner(failure(error, () => void load()));
+    if (error) {
+      banner(failure(error, () => void load()));
+      return null;
+    }
     setMembers(data as unknown as Member[]);
+    return data as unknown as Member[];
   }, [roomId, banner]);
 
   useEffect(() => {
@@ -75,6 +79,35 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
     }
     toast(done);
     await after();
+  }
+
+  /**
+   * Check the rules BEFORE the confirmation, so nobody types BYE just to be told no. Reads fresh data, and for
+   * Leave and Kick asks the database whether unsettled Shares block it. Only an allowed action opens its prompt.
+   */
+  async function ask(p: Pending) {
+    banner(null);
+    if (p.kind === "delete") return setPending(p);
+    const rows = await load();
+    if (!rows) return;
+    const target = "username" in p ? rows.find((m) => m.accounts?.username === p.username) : undefined;
+    if (p.kind === "promote" && (!target || target.is_moderator)) {
+      return banner("That person is no longer a Member, or is already a Moderator. The list has been refreshed.");
+    }
+    if (p.kind === "demote" && !rows.find((m) => m.account_id === me)?.is_moderator) {
+      return banner("You are no longer a Moderator. The list has been refreshed.");
+    }
+    if (p.kind === "kick" || p.kind === "leave") {
+      if (p.kind === "kick" && !target) return banner("That person is no longer a Member of this Room. The list has been refreshed.");
+      const { data, error } = p.kind === "kick"
+        ? await supabase.rpc("kick_blocker", { p_room_id: roomId, p_username: p.username })
+        : await supabase.rpc("leave_blocker", { p_room_id: roomId });
+      if (error) return banner(failure(error));
+      if (data) {
+        return banner(p.kind === "leave" ? `${data} Settle them, or ask for those Bills to be voided, then try again.` : (data as string));
+      }
+    }
+    setPending(p);
   }
 
   async function confirm(p: Pending) {
@@ -119,13 +152,13 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
                   </span>
                   <span className="btn-row">
                     {iAmCreator && !isCreator && !m.is_moderator && (
-                      <button type="button" className="btn text" aria-label={`Promote ${username}`} onClick={() => setPending({ kind: "promote", username })}>Promote</button>
+                      <button type="button" className="btn text" aria-label={`Promote ${username}`} onClick={() => void ask({ kind: "promote", username })}>Promote</button>
                     )}
                     {self && m.is_moderator && (
-                      <button type="button" className="btn text" aria-label="Demote yourself" onClick={() => setPending({ kind: "demote" })}>Demote</button>
+                      <button type="button" className="btn text" aria-label="Demote yourself" onClick={() => void ask({ kind: "demote" })}>Demote</button>
                     )}
                     {canKick && (
-                      <button type="button" className="btn text destructive" aria-label={`Kick ${username}`} onClick={() => setPending({ kind: "kick", username })}>Kick</button>
+                      <button type="button" className="btn text destructive" aria-label={`Kick ${username}`} onClick={() => void ask({ kind: "kick", username })}>Kick</button>
                     )}
                   </span>
                 </li>
@@ -138,9 +171,9 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
       <section className="card" aria-labelledby="settings-h">
         <h2 id="settings-h">Room settings</h2>
         {iAmCreator ? (
-          <button type="button" className="btn destructive" onClick={() => setPending({ kind: "delete" })}>Delete Room</button>
+          <button type="button" className="btn destructive" onClick={() => void ask({ kind: "delete" })}>Delete Room</button>
         ) : (
-          <button type="button" className="btn destructive" onClick={() => setPending({ kind: "leave" })}>Leave Room</button>
+          <button type="button" className="btn destructive" onClick={() => void ask({ kind: "leave" })}>Leave Room</button>
         )}
       </section>
 

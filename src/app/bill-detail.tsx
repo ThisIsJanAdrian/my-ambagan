@@ -52,6 +52,18 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     onVoided();
   }
 
+  /** Check the Bill can still be voided before asking anyone to type VOID. */
+  async function askVoid() {
+    banner(null);
+    const { data, error } = await supabase.rpc("voidable_bills", { p_room_id: ctx.roomId });
+    if (error) return banner(failure(error));
+    if (!(data as { id: number }[]).some((b) => b.id === billId)) {
+      setCanVoid(false);
+      return banner("This Bill can no longer be voided: one of its Shares is already Settled, or you no longer have permission.");
+    }
+    setConfirming(true);
+  }
+
   const head = lines?.[0];
   const status = head ? BILL_STATUS[head.status] ?? { label: head.status } : null;
 
@@ -71,7 +83,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
               {head.description && <p>{head.description}</p>}
               {status && <div><Chip kind={status.kind}>{status.label}</Chip></div>}
               {canVoid && (
-                <button type="button" className="btn text destructive start flush" onClick={() => setConfirming(true)}>
+                <button type="button" className="btn text destructive start flush" onClick={() => void askVoid()}>
                   Void this Bill
                 </button>
               )}

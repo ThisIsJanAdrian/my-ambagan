@@ -106,7 +106,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         </div>
       )}
       {children}
-      <div aria-live="polite">
+      <div className="toast-rail" aria-live="polite">
         {message && <div className="toast" role="status">{message}</div>}
       </div>
     </UiContext.Provider>
