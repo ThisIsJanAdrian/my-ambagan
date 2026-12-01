@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import pkg from "../../package.json";
 import { supabase } from "@/lib/supabase";
 import { ConfirmSheet, failure, useUi } from "./ui";
 
@@ -31,7 +32,7 @@ export function MoreTab({ username, email, onLoggedOut }: { username: string; em
       </section>
       <button type="button" className="btn secondary block" onClick={() => void logout()}>Log out</button>
       <button type="button" className="btn destructive block" onClick={() => setDeleting(true)}>Delete account</button>
-      <p className="muted small center">MyAmbagan v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
+      <p className="muted small center">MyAmbagan v{pkg.version}</p>
 
       {deleting && (
         <ConfirmSheet

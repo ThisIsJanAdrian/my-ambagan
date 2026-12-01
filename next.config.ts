@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
-const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
-
-const nextConfig: NextConfig = { env: { NEXT_PUBLIC_APP_VERSION: version } };
+// Phones on the same network open the dev server by the PC's LAN address; Next only serves its dev assets to origins listed here.
+const nextConfig: NextConfig = { allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*"] };
 export default nextConfig;
