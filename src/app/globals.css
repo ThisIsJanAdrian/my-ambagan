@@ -255,10 +255,9 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 
 /* Login and sign-up */
 .auth { min-height: 100dvh; display: flex; flex-direction: column; background: var(--brand); }
-.auth-top { padding: var(--space-5) var(--space-4) var(--space-5); color: var(--on-brand); display: grid; gap: var(--space-4); }
+.auth-top { padding: 3rem var(--space-4); color: var(--on-brand); display: grid; gap: var(--space-2); text-align: center; }
+.tagline { font-size: var(--step-3); opacity: 0.9; }
 .wordmark { font-family: var(--font-head); font-weight: 700; font-size: var(--step-5); }
-.ledger { background: var(--card); color: var(--text); border-radius: var(--radius); padding: var(--space-3); display: grid; gap: var(--space-2); max-width: 17rem; }
-.ledger .row { font-size: var(--step-2); }
 .auth-sheet { flex: 1; background: var(--card); border-radius: 1.5rem 1.5rem 0 0; padding: var(--space-5) var(--space-4); }
 .auth-form { display: grid; gap: var(--space-4); max-width: 30rem; margin: 0 auto; }
 .steps { font-size: var(--step-2); color: var(--muted); font-weight: 600; }

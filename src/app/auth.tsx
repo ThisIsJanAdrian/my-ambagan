@@ -29,17 +29,12 @@ const SUBMIT: Record<Step, string> = {
 
 const SIGNUP_STEPS: Step[] = ["signup", "code", "username"];
 
-/** The flat brand band with a small mock ledger card. The only place a brand graphic appears. */
+/** The flat brand band: the wordmark and tagline, centered. */
 function Band() {
   return (
     <div className="auth-top">
       <div className="wordmark">MyAmbagan</div>
-      <div className="ledger" aria-hidden="true">
-        <span className="chip tag mono start">quick-snake-boots-power</span>
-        <div className="row"><span>Dinner</span><strong className="pos">+₱250</strong></div>
-        <div className="row"><span>Rent</span><strong>−₱3,000</strong></div>
-        <span className="chip settled start">Settled</span>
-      </div>
+      <p className="tagline">Split the bill. Settle the ambagan.</p>
     </div>
   );
 }
