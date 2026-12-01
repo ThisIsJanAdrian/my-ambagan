@@ -295,3 +295,4 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 
 .row > * { min-width: 0; }
 @media (max-width: 24rem) { .big { font-size: var(--step-4); } }
+.row > .icon-btn, .row > .btn { min-width: var(--tap); flex-shrink: 0; }
