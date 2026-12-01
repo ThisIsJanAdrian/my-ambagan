@@ -20,6 +20,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
   const [confirming, setConfirming] = useState(false);
   const [missing, setMissing] = useState(false);
   const [settling, setSettling] = useState<Line | null>(null);
+  const [rejecting, setRejecting] = useState<Line | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -84,6 +85,27 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     setSettling(l);
   }
 
+  /** Re-check the payment is still waiting for the Payer before asking to reject it. */
+  async function askReject(l: Line) {
+    banner(null);
+    const { data, error } = await supabase.rpc("bill_detail", { p_bill_id: billId });
+    if (error) return banner(failure(error));
+    if (!(data as Line[]).some((x) => x.share_id === l.share_id && x.share_status === "marked_paid")) {
+      banner(`${l.debtor_username}'s payment is no longer waiting for your confirmation. The Bill has been refreshed.`);
+      return ctx.refresh();
+    }
+    setRejecting(l);
+  }
+
+  async function reject(l: Line) {
+    setRejecting(null);
+    banner(null);
+    const { error } = await supabase.rpc("reject_share_paid", { p_share_id: l.share_id });
+    if (error) banner(failure(error));
+    else toast("Payment rejected");
+    ctx.refresh();
+  }
+
   async function settle(l: Line) {
     setSettling(null);
     banner(null);
@@ -139,6 +161,11 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
                             Confirm
                           </button>
                         )}
+                        {iAmPayer && l.share_status === "marked_paid" && (
+                          <button type="button" className="btn secondary small" disabled={busy} aria-label={`Reject ${l.debtor_username}'s payment`} onClick={() => void askReject(l)}>
+                            Reject
+                          </button>
+                        )}
                       </span>
                     </li>
                   );
@@ -153,6 +180,16 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
           </>
         )}
       </div>
+
+      {rejecting && (
+        <ConfirmSheet
+          title="Reject this payment?"
+          body={`${rejecting.debtor_username}'s payment of ${peso(rejecting.share_amount)} for “${head?.title}” goes back to Unpaid. They can mark it paid again.`}
+          confirmLabel="Reject"
+          onCancel={() => setRejecting(null)}
+          onConfirm={() => reject(rejecting)}
+        />
+      )}
 
       {settling && (
         <ConfirmSheet

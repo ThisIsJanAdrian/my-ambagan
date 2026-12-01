@@ -38,6 +38,14 @@ export async function createAccount(tag: string): Promise<TestAccount> {
   return { email, username, token };
 }
 
+/** The debtor tells the app they paid: marks their first Unpaid Share in the Room as paid (through the API). */
+export async function markMyShareSent(debtor: TestAccount, roomId: string) {
+  const shares = await rpc<{ id: number; status: string }[]>(debtor.token, "my_shares", { p_room_id: roomId });
+  const unpaid = shares.find((s) => s.status === "unpaid");
+  if (!unpaid) throw new Error("no unpaid Share to mark");
+  await rpc(debtor.token, "mark_share_paid", { p_share_id: unpaid.id });
+}
+
 /** Create a Room as `owner` and make it their last-opened Room; returns its Room ID. */
 export async function createRoom(owner: TestAccount): Promise<string> {
   const id = await rpc<string>(owner.token, "create_room");
