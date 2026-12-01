@@ -11,7 +11,7 @@ A verified identity (email, password, emailed code) that owns exactly one Userna
 _Avoid_: Guest, user profile
 
 **Username**:
-The unique, permanent, lowercase name of an Account (letters, numbers, dot, hyphen, underscore). It is how people are identified in every Room.
+The unique, permanent, lowercase name of an Account (letters, numbers, dot, hyphen, underscore). It is how people are identified in every Room.  When its Account is deleted the Username is retired: nobody can register it again, and it stays visible in past Audit log entries and Bills.
 _Avoid_: Display name, nickname, handle
 
 **Member**:
