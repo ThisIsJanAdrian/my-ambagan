@@ -105,6 +105,17 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
     onBack();
   }
 
+  async function deleteRoom() {
+    if (!window.confirm("Delete this Room? Everything in it, including the Audit log, will be permanently lost for every Member. This cannot be undone.")) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await supabase.rpc("delete_room", { p_room_id: roomId });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    left.current = true;
+    onBack();
+  }
+
   function open(next: View) {
     setMenuOpen(false);
     setView(next);
@@ -147,6 +158,11 @@ export function Room({ roomId, creatorId, me, onBack, onKicked }: {
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("members")}>Members</button>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("history")}>Settled</button>
             <button role="menuitem" type="button" style={menuItem} onClick={() => open("audit")}>Audit log</button>
+            {iAmCreator && (
+              <button role="menuitem" type="button" style={{ ...menuItem, color: "#b00020" }} disabled={busy} onClick={() => { setMenuOpen(false); void deleteRoom(); }}>
+                Delete Room
+              </button>
+            )}
             {!iAmCreator && (
               <button role="menuitem" type="button" style={{ ...menuItem, color: "#b00020" }} disabled={busy} onClick={() => { setMenuOpen(false); void leave(); }}>
                 Leave
