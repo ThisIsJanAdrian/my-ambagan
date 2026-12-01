@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const POLL_MS = 5000;
-
 type Voidable = { id: number; payer_username: string; title: string; amount: number };
 
 /** The live Bills the viewer may void: their own, or every Bill for the Creator or a Moderator. */
-export function BillsPanel({ roomId }: { roomId: string }) {
+export function BillsPanel({ roomId, refreshKey, onChanged }: { roomId: string; refreshKey: number; onChanged: () => void }) {
   const [bills, setBills] = useState<Voidable[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,9 +18,7 @@ export function BillsPanel({ roomId }: { roomId: string }) {
 
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  }, [load, refreshKey]);
 
   async function voidBill(bill: Voidable) {
     if (!window.confirm(`Void "${bill.title}"? Everyone's Shares for it are cancelled.`)) return;
@@ -31,7 +27,7 @@ export function BillsPanel({ roomId }: { roomId: string }) {
     const { error } = await supabase.rpc("void_bill", { p_bill_id: bill.id });
     setBusy(false);
     if (error) setMessage(error.message);
-    await load();
+    onChanged();
   }
 
   if (!bills.length && !message) return null;

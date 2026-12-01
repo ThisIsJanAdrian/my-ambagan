@@ -199,6 +199,18 @@ export class Account {
     return rows.map((r) => ({ ...r, id: Number(r.id) }));
   }
 
+  /** This Account's net balance with each other Member of a Room (live, unsettled Shares only). */
+  async roomBalances(roomId: string): Promise<{ username: string; owed_to_me: number; i_owe: number; net: number }[]> {
+    const { rows } = await this.run("select username, owed_to_me, i_owe, net from public.room_balances($1)", [roomId]);
+    return rows;
+  }
+
+  /** Voided Bills this Account posted or had a Share on, newest first. */
+  async voidedBills(roomId: string): Promise<{ id: number; payer_username: string; title: string; amount: number }[]> {
+    const { rows } = await this.run("select id, payer_username, title, amount from public.voided_bills($1)", [roomId]);
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
+  }
+
   /** Read a Room's Audit log as this Account, newest first. */
   async auditLog(roomId: string): Promise<{ actor_username: string; event_type: string; target_username: string | null; bill_title: string | null; created_at: Date }[]> {
     const { rows } = await this.run(
