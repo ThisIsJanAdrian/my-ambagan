@@ -71,8 +71,17 @@ export async function otherSession(browser: Browser, like: Page): Promise<Page> 
 export async function expectComfortable(page: Page) {
   const original = page.viewportSize();
   await page.setViewportSize({ width: 360, height: original?.height ?? 800 });
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, "horizontal scroll at 360px").toBeLessThanOrEqual(0);
+  // Check every element, not just the page's scroll width: a page can clip its overflow and still be broken.
+  const overflowing = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)) out.push(`${el.tagName.toLowerCase()}.${el.className} ${Math.round(r.left)}..${Math.round(r.right)}`);
+    }
+    return out.slice(0, 8);
+  });
+  expect(overflowing, "elements outside the 360px screen").toEqual([]);
   if (original) await page.setViewportSize(original);
 
   const small = await page.evaluate(() => {
