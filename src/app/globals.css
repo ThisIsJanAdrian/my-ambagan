@@ -237,16 +237,17 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
 /* Toasts float at the bottom left of the column, just above the bottom bar. */
 .toast-rail {
   position: fixed; bottom: 4.5rem; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 40;
-  padding: 0 var(--space-4); pointer-events: none; display: flex; justify-content: flex-start;
+  padding: 0 var(--space-4); pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
 }
 .toast {
   max-width: 100%; background: var(--text); color: var(--bg); padding: var(--space-3) var(--space-4); border-radius: 999px; font-size: var(--step-2); font-weight: 600;
 }
 .banner {
-  position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 50;
-  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2);
-  background: var(--chip-void-bg); color: var(--chip-void-fg); padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--danger);
+  pointer-events: auto; display: grid; gap: var(--space-2); max-width: 100%;
+  background: var(--chip-void-bg); color: var(--chip-void-fg); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger); border-radius: var(--radius); font-size: var(--step-2);
 }
+.banner .btn-row { justify-content: flex-start; }
 .banner .btn { color: inherit; border-color: currentColor; }
 .skeleton { background: var(--skeleton); border-radius: var(--radius); height: 3.5rem; }
 .skeleton.line { height: 1rem; border-radius: 0.5rem; }

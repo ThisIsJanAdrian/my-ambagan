@@ -24,6 +24,11 @@ test("Leave and Kick blocked by unsettled Shares show the reason before any conf
   await second.getByRole("button", { name: "Leave Room" }).click();
   await expect(second.getByRole("alert").filter({ hasText: "Lunch" })).toContainText(/unsettled Shares/);
   await expect(second.getByRole("dialog")).toHaveCount(0);
+  // The reason floats at the bottom left, above the bottom bar, not at the top of the screen.
+  const banner = await second.getByRole("alert").filter({ hasText: "Lunch" }).boundingBox();
+  const phoneBar = await second.getByRole("navigation", { name: "Main" }).boundingBox();
+  expect(banner!.y, "banner is in the lower half").toBeGreaterThan(second.viewportSize()!.height / 2);
+  expect(banner!.y + banner!.height, "banner sits above the bottom bar").toBeLessThanOrEqual(phoneBar!.y);
 
   // The Creator cannot kick the debtor either.
   await page.getByRole("button", { name: "Room", exact: true }).click();

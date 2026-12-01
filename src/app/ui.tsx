@@ -92,21 +92,21 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   return (
     <UiContext.Provider value={{ toast, banner }}>
-      {bannerState && (
-        <div className="banner" role="alert">
-          <span>{bannerState.message}</span>
-          <span className="btn-row">
-            {bannerState.retry && (
-              <button type="button" className="btn secondary small" onClick={() => { const r = bannerState.retry; setBanner(null); r?.(); }}>
-                Retry
-              </button>
-            )}
-            <button type="button" className="btn secondary small" onClick={() => setBanner(null)}>Dismiss</button>
-          </span>
-        </div>
-      )}
       {children}
       <div className="toast-rail" aria-live="polite">
+        {bannerState && (
+          <div className="banner" role="alert">
+            <span>{bannerState.message}</span>
+            <span className="btn-row">
+              {bannerState.retry && (
+                <button type="button" className="btn secondary small" onClick={() => { const r = bannerState.retry; setBanner(null); r?.(); }}>
+                  Retry
+                </button>
+              )}
+              <button type="button" className="btn secondary small" onClick={() => setBanner(null)}>Dismiss</button>
+            </span>
+          </div>
+        )}
         {message && <div className="toast" role="status">{message}</div>}
       </div>
     </UiContext.Provider>
