@@ -54,11 +54,12 @@ describe("marking a Share paid", () => {
   });
 
   it("refuses outsiders, former Members, anonymous callers and unknown Shares", async () => {
-    const { cat, roomId, catShare } = await setup();
+    const { ana, cat, roomId, bill, catShare } = await setup();
     const eve = await db.createAccountNamed("eve");
     await expect(eve.markPaid(catShare.id)).rejects.toThrow(/no such share/i);
     await expect(db.as(null, (q) => q("select public.mark_share_paid($1)", [catShare.id]))).rejects.toThrow();
     await expect(cat.markPaid(999999)).rejects.toThrow(/no such share/i);
+    await ana.voidBill(bill); // an unsettled Share would block leaving (#014)
     await cat.leaveRoom(roomId);
     await expect(cat.markPaid(catShare.id)).rejects.toThrow(/no such share/i);
   });
@@ -124,12 +125,13 @@ describe("confirming and rejecting", () => {
   });
 
   it("refuses outsiders, former Members, anonymous callers and unknown Shares", async () => {
-    const { ben, cat, roomId, catShare } = await setup();
+    const { ana, ben, cat, roomId, bill, catShare } = await setup();
     await cat.markPaid(catShare.id);
     const eve = await db.createAccountNamed("eve");
     await expect(eve.confirmPaid(catShare.id)).rejects.toThrow(/no such share/i);
     await expect(db.as(null, (q) => q("select public.confirm_share_paid($1)", [catShare.id]))).rejects.toThrow();
     await expect(ben.confirmPaid(999999)).rejects.toThrow(/no such share/i);
+    await ana.voidBill(bill); // an unsettled Share would block leaving (#014)
     await ben.leaveRoom(roomId);
     await expect(ben.rejectPaid(catShare.id)).rejects.toThrow(/no such share/i);
   });

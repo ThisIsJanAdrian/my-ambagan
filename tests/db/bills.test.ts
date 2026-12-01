@@ -144,8 +144,9 @@ describe("who is charged", () => {
 
   it("only shows a debtor their own Shares, and only to current Members", async () => {
     const { ana, ben, roomId } = await setup();
-    await ana.postBill(roomId, { title: "Dinner", amount: 300 });
+    const dinner = await ana.postBill(roomId, { title: "Dinner", amount: 300 });
     expect(await ben.myShares(roomId)).toHaveLength(1);
+    await ana.voidBill(dinner); // an unsettled Share would block leaving (#014)
     await ben.leaveRoom(roomId);
     expect(await ben.myShares(roomId)).toEqual([]);
   });
