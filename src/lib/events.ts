@@ -46,6 +46,7 @@ export function describe(
     case "bill_posted": return `${actor} posted ${bill}`;
     case "bill_voided": return `${actor} voided ${bill}`;
     case "share_marked_paid": return `${actor} marked ${share} paid to ${target ?? "the Payer"}`;
+    case "share_settled": return `${actor} marked ${target ?? "a Member"}'s Share${of} settled`;
     case "share_confirmed": return `${actor} confirmed ${target ?? "a Member"}'s payment${of}`;
     case "share_rejected": return `${actor} rejected ${target ?? "a Member"}'s payment${of}`;
     // Retired approval-flow events, kept readable for entries written before ADR 0004.

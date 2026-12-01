@@ -31,6 +31,12 @@ suite("describe", () => {
     expect(describe(entry("share_confirmed", { target_username: "bo" }), { bill: false })).toBe("ana confirmed bo's payment");
   });
 
+  it("words a Payer-settled Share", () => {
+    expect(describe(entry("share_settled", { target_username: "bo" }))).toBe(`ana marked bo's Share for "Dinner" settled`);
+    expect(describe(entry("share_settled", { target_username: "bo" }), { bill: false })).toBe("ana marked bo's Share settled");
+    expect(eventGroup("share_settled")).toBe("payments");
+  });
+
   it("keeps unknown events readable", () => {
     expect(describe(entry("something_new"))).toBe("ana: something new");
   });

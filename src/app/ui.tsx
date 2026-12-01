@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 /* ---------- Icons (inline, decorative: the button that holds one carries the name) ---------- */
@@ -140,13 +141,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
+  // Rendered at the top of the page so a screen's own stacking order (e.g. Bill detail beside the nav) can never trap it underneath.
+  return createPortal(
     <div className="scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -205,15 +208,13 @@ export function ConfirmSheet({ title, body, confirmLabel, word, destructive, onC
 export function Screen({ title, onClose, back, inShell, children }: { title: string; onClose: () => void; back?: boolean; inShell?: boolean; children: ReactNode }) {
   return (
     <div className={`screen${inShell ? " in-shell" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="screen-inner">
-        <div className="screen-head">
-          <button type="button" className="icon-btn" aria-label={back ? "Back" : "Close"} onClick={onClose}>
-            <Icon name={back ? "back" : "close"} />
-          </button>
-          <h1>{title}</h1>
-        </div>
-        {children}
+      <div className="screen-head">
+        <button type="button" className="icon-btn" aria-label={back ? "Back" : "Close"} onClick={onClose}>
+          <Icon name={back ? "back" : "close"} />
+        </button>
+        <h1>{title}</h1>
       </div>
+      <div className="screen-inner">{children}</div>
     </div>
   );
 }
@@ -252,6 +253,8 @@ export type RoomCtx = {
   roomId: string;
   me: string;
   creatorId: string;
+  /** The viewer's own Username. */
+  myUsername: string;
   /** The Creator's name for the Room, if they gave it one. */
   roomName: string | null;
   refreshKey: number;

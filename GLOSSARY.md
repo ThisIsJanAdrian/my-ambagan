@@ -63,7 +63,7 @@ The Member who posted a Bill and is owed the money. Always the poster.
 _Avoid_: Creditor, owner
 
 **Share**:
-The whole-peso portion of a Bill that one Member owes the Payer. Defaults to an equal split, which the Payer can edit. It is Unpaid, then Marked paid by the debtor, then Settled once the Payer confirms receipt. The Payer can instead reject a Marked-paid claim, which returns the Share to Unpaid. Each step is stored as a payment record. Settled Shares leave the active feed and stay under Settled. If its Bill is Voided first, it is Cancelled.
+The whole-peso portion of a Bill that one Member owes the Payer. Defaults to an equal split, which the Payer can edit. It is Unpaid, then Marked paid by the debtor, then Settled once the Payer confirms receipt. The Payer can instead reject a Marked-paid claim, which returns the Share to Unpaid. The Payer can also mark any unsettled Share Settled themselves, without the debtor marking it first (for example cash handed over in person); only the Payer can, not a Creator or Moderator. Each step is stored as a payment record. Settled Shares leave the active feed and stay under Settled. If its Bill is Voided first, it is Cancelled.
 _Avoid_: Split, portion, debt
 
 **Bill status**:

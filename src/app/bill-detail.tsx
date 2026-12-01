@@ -13,12 +13,14 @@ type Event = { id: number; event_type: string; actor_username: string; target_us
 
 /** One Bill: header, a Share per Member, and the Bill's own event timeline. Void is offered only to those allowed. */
 export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number; ctx: RoomCtx; onClose: () => void; onVoided: () => void }) {
-  const { banner } = useUi();
+  const { banner, toast } = useUi();
   const [lines, setLines] = useState<Line[] | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [canVoid, setCanVoid] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [settling, setSettling] = useState<Line | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +61,40 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     setConfirming(true);
   }
 
+  /** The Payer confirms a Marked-paid Share: one tap, no dialog. */
+  async function confirmPaid(l: Line) {
+    setBusy(true);
+    banner(null);
+    const { error } = await supabase.rpc("confirm_share_paid", { p_share_id: l.share_id });
+    setBusy(false);
+    if (error) banner(failure(error));
+    else toast("Payment confirmed");
+    ctx.refresh();
+  }
+
+  /** The Payer settles an Unpaid Share themselves. Re-check it is still Unpaid before asking, so a stale tap is explained up front. */
+  async function askSettle(l: Line) {
+    banner(null);
+    const { data, error } = await supabase.rpc("bill_detail", { p_bill_id: billId });
+    if (error) return banner(failure(error));
+    if (!(data as Line[]).some((x) => x.share_id === l.share_id && x.share_status === "unpaid")) {
+      banner(`${l.debtor_username}'s Share is no longer Unpaid. The Bill has been refreshed.`);
+      return ctx.refresh();
+    }
+    setSettling(l);
+  }
+
+  async function settle(l: Line) {
+    setSettling(null);
+    banner(null);
+    const { error } = await supabase.rpc("settle_share", { p_share_id: l.share_id });
+    if (error) banner(failure(error));
+    else toast(`${l.debtor_username}'s Share marked settled`);
+    ctx.refresh();
+  }
+
   const head = lines?.[0];
+  const iAmPayer = head?.payer_username === ctx.myUsername;
   const status = head ? BILL_STATUS[head.status] ?? { label: head.status } : null;
 
   return (
@@ -92,7 +127,19 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
                   return (
                     <li key={l.share_id} className="row">
                       <span><strong>{l.debtor_username}</strong> <span className="muted">{peso(l.share_amount)}</span></span>
-                      <span><Chip kind={s.kind}>{l.rejected ? "Unpaid (rejected)" : s.label}</Chip></span>
+                      <span className="btn-row">
+                        <Chip kind={s.kind}>{l.rejected ? "Unpaid (rejected)" : s.label}</Chip>
+                        {iAmPayer && l.share_status === "unpaid" && (
+                          <button type="button" className="btn small" disabled={busy} aria-label={`Mark ${l.debtor_username}'s Share settled`} onClick={() => void askSettle(l)}>
+                            Mark settled
+                          </button>
+                        )}
+                        {iAmPayer && l.share_status === "marked_paid" && (
+                          <button type="button" className="btn small" disabled={busy} aria-label={`Confirm ${l.debtor_username}'s payment`} onClick={() => void confirmPaid(l)}>
+                            Confirm
+                          </button>
+                        )}
+                      </span>
                     </li>
                   );
                 })}
@@ -106,6 +153,16 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
           </>
         )}
       </div>
+
+      {settling && (
+        <ConfirmSheet
+          title={`Mark ${settling.debtor_username}'s Share settled?`}
+          body={`You are confirming you received ${peso(settling.share_amount)} from ${settling.debtor_username} for “${head?.title}”. It is recorded in the Audit log, cannot be undone, and this Bill can no longer be voided.`}
+          confirmLabel="Mark settled"
+          onCancel={() => setSettling(null)}
+          onConfirm={() => settle(settling)}
+        />
+      )}
 
       {confirming && head && (
         <ConfirmSheet

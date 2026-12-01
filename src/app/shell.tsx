@@ -123,7 +123,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   }
 
   const ctx: RoomCtx | null = current
-    ? { roomId: current.id, me, creatorId: current.creator_id, roomName: current.name, refreshKey, refresh, reloadRooms: loadRooms }
+    ? { roomId: current.id, me, myUsername: username, creatorId: current.creator_id, roomName: current.name, refreshKey, refresh, reloadRooms: loadRooms }
     : null;
   const hasRoom = Boolean(ctx);
 

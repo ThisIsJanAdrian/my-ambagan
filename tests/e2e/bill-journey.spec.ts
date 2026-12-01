@@ -29,6 +29,9 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   const [d, nav] = [await detail.boundingBox(), await page.getByRole("navigation", { name: "Main" }).boundingBox()];
   const overlap = d!.x < nav!.x + nav!.width && d!.x + d!.width > nav!.x && d!.y < nav!.y + nav!.height && d!.y + d!.height > nav!.y;
   expect(overlap, "Bill detail must not cover the nav").toBe(false);
+  // The Bill header runs the whole width of the content area: its Back button sits at the left edge, not in a centred column.
+  const back = await detail.getByRole("button", { name: "Back" }).boundingBox();
+  expect(back!.x - d!.x, "header starts at the left edge").toBeLessThan(24);
   await expectComfortable(page);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(detail).toHaveCount(0);
