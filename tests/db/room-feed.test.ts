@@ -189,7 +189,7 @@ describe("last-opened Room", () => {
     await expect(ben.run("update public.accounts set last_room_id = $1", [roomId])).rejects.toThrow();
   });
 
-  it("leaves no dangling reference when the Account is deleted", async () => {
+  it("returns nothing once the Account is deleted", async () => {
     const dee = await db.createAccountNamed("dee");
     const ana = await db.createAccountNamed("ana");
     const roomId = await ana.createRoom();
@@ -197,7 +197,6 @@ describe("last-opened Room", () => {
     await dee.setLastRoom(roomId);
     await dee.leaveRoom(roomId);
     await dee.run("select public.delete_account()");
-    const { rows } = await db.superuser("select last_room_id from public.accounts where id = $1", [dee.id]);
-    expect(rows[0].last_room_id).toBeNull();
+    expect(await dee.lastRoom()).toBeNull();
   });
 });

@@ -77,7 +77,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Last-opened Room. A plain column; it is only ever returned while the Account is still a current
--- Member, so leaving or being kicked hides it, and the FK clears it when the Room is deleted.
+-- Member of a live Account, so leaving, being kicked or deleting the Account hides it (delete_account
+-- leaves every Room), and the FK clears it when the Room is deleted.
 alter table public.accounts add column last_room_id text references public.rooms (id) on delete set null;
 
 -- Same rule as before (a Username is permanent; delete_account stamps deleted_at once), but last_room_id
@@ -113,63 +114,8 @@ end $$;
 create function public.last_room() returns text
 language sql stable security definer set search_path = '' as $$
   select a.last_room_id from public.accounts a
-  where a.id = auth.uid() and a.last_room_id is not null and public.is_room_member(a.last_room_id);
+  where a.id = auth.uid() and a.deleted_at is null and a.last_room_id is not null and public.is_room_member(a.last_room_id);
 $$;
-
--- delete_account also clears the reference (same body as #016 plus last_room_id = null).
-create or replace function public.delete_account() returns void
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := auth.uid();
-  blocking text;
-  created_rooms text;
-  r record;
-begin
-  if me is null then
-    raise exception 'You must be signed in.' using errcode = '28000';
-  end if;
-  if not exists (select 1 from public.accounts where id = me and deleted_at is null) then
-    raise exception 'This Account does not exist or was already deleted.' using errcode = '42501';
-  end if;
-
-  perform 1 from public.rooms
-    where id in (select room_id from public.room_members where account_id = me and left_at is null)
-       or creator_id = me
-    order by id for update;
-
-  select string_agg(format('%s', id), ', ' order by id) into created_rooms
-    from public.rooms where creator_id = me;
-  if created_rooms is not null then
-    raise exception 'You are the Creator of Room(s) %. Delete those Rooms first.', created_rooms using errcode = '23514';
-  end if;
-
-  select string_agg(
-           format('"%s" in %s (%s, %s)', b.title, b.room_id, s.amount,
-                  case when b.payer_id = me then 'owed to you by ' || d.username else 'you owe ' || pa.username end),
-           '; ' order by s.id)
-    into blocking
-  from public.shares s
-  join public.bills b on b.id = s.bill_id
-  join public.accounts d on d.id = s.debtor_id
-  join public.accounts pa on pa.id = b.payer_id
-  where s.status in ('unpaid', 'marked_paid')
-    and (s.debtor_id = me or b.payer_id = me);
-  if blocking is not null then
-    raise exception 'You have unsettled Shares: %. Settle or void them first.', blocking using errcode = '23514';
-  end if;
-
-  for r in select room_id from public.room_members where account_id = me and left_at is null order by room_id loop
-    update public.room_members set left_at = now(), is_moderator = false
-      where room_id = r.room_id and account_id = me and left_at is null;
-    perform public.record_audit_event(r.room_id, me, 'member_left');
-  end loop;
-
-  delete from public.join_attempts where account_id = me;
-  perform set_config('ambagan.deleting_account', me::text, true);
-  update public.accounts set deleted_at = now(), last_room_id = null where id = me;
-  perform set_config('ambagan.deleting_account', '', true);
-  delete from auth.users where id = me;
-end $$;
 
 revoke all on function public.derive_bill_status(boolean, bigint, bigint) from public, anon, authenticated;
 revoke all on function public.room_bills(text), public.bill_detail(bigint), public.bill_events(bigint),
