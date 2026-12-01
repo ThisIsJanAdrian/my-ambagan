@@ -178,6 +178,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       </main>
 
       <nav className="bottombar" aria-label="Main">
+        <div className="side-brand" aria-hidden="true">MyAmbagan</div>
         {tabButton("home", "Home", "home")}
         {hasRoom && tabButton("room", "Room", "room")}
         {hasRoom && <div className="fab-center">{plus}</div>}

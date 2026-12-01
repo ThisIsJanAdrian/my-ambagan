@@ -30,6 +30,19 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
+/** True from 48rem up: the desktop layout (side nav, two-column Home). */
+export function useWide(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 48rem)");
+    const on = () => setWide(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
 /* ---------- Money, dates, errors ---------- */
 
 export const peso = (n: number) => `₱${n.toLocaleString("en-PH")}`;

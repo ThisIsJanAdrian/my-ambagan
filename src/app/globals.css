@@ -309,3 +309,25 @@ textarea.input { padding: var(--space-3); min-height: 5rem; }
   .auth-sheet { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 0; padding: 2rem; }
   .auth-form { width: 100%; max-width: 26rem; background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; padding: 2rem; }
 }
+
+/* Home: two columns share the screen on desktop, stacked on a phone. */
+.home-left, .home-right { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.side-brand { display: none; }
+
+/* Desktop (48rem and up): the nav moves to a left sidebar and the app uses the whole window. */
+@media (min-width: 48rem) {
+  .column { max-width: none; border-inline: 0; padding-left: 14rem; }
+  .bottombar {
+    left: 0; top: 0; bottom: 0; transform: none; width: 14rem; max-width: none;
+    flex-direction: column; justify-content: flex-start; align-items: stretch; gap: var(--space-1);
+    padding: var(--space-4) var(--space-3); border-top: 0; border-right: 1px solid var(--border);
+  }
+  .side-brand { display: block; font-family: var(--font-head); font-weight: 700; font-size: var(--step-4); padding: var(--space-2) var(--space-3) var(--space-4); }
+  .tab { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-3); border-radius: var(--radius); font-size: var(--step-3); }
+  .tab[aria-current="page"] { background: var(--chip-settled-bg); color: var(--chip-settled-fg); }
+  .content { max-width: 40rem; margin: 0 auto; padding-bottom: 6rem; }
+  .content.wide { max-width: 80rem; }
+  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-5); }
+  .fab-float { left: auto; right: var(--space-5); bottom: var(--space-5); transform: none; width: auto; max-width: none; padding-right: 0; }
+  .toast-rail { left: 14rem; bottom: var(--space-5); transform: none; width: auto; max-width: 34rem; }
+}

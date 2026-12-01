@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { BillDetail } from "./bill-detail";
-import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Skeleton, failure, useUi, type RoomCtx } from "./ui";
+import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Skeleton, failure, useUi, useWide, type RoomCtx } from "./ui";
 
 type Balance = { username: string; owed_to_me: number; i_owe: number; net: number };
 type MyShare = { id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean };
@@ -34,6 +34,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
   const [bills, setBills] = useState<Bill[] | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const wide = useWide();
   const [details, setDetails] = useState(false);
   const [filter, setFilter] = useState<Filter>("active");
   const [mineOnly, setMineOnly] = useState(false);
@@ -103,7 +104,8 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
   const minutes = updatedAt === null ? 0 : Math.floor((now - updatedAt) / 60_000);
 
   return (
-    <div className="content">
+    <div className="content wide home-grid">
+      <div className="home-left">
       <div className="row">
         <p className="muted small" role="status">
           {updatedAt === null ? "Loading…" : minutes < 1 ? "Updated just now" : `Updated ${minutes} min ago`}
@@ -123,10 +125,12 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             <p className={`strong ${net > 0 ? "pos" : net < 0 ? "neg" : "muted"}`}>
               {net > 0 ? `Net: you’re owed ${peso(net)}` : net < 0 ? `Net: you owe ${peso(-net)}` : "Net: all square"}
             </p>
-            <button type="button" className="btn text start flush" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-              {details ? "Hide details" : "Show details"}
-            </button>
-            {details && (
+            {!wide && (
+              <button type="button" className="btn text start flush" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+                {details ? "Hide details" : "Show details"}
+              </button>
+            )}
+            {(details || wide) && (
               <div>
                 {balances.length === 0 && <p className="muted">You are all square.</p>}
                 <ul className="list">
@@ -177,6 +181,13 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             </section>
           )}
 
+        </>
+        )}
+      </div>
+
+      <div className="home-right">
+        {!loading && (
+        <>
           <section aria-label="Bills" className="stack">
             <div className="filters" role="group" aria-label="Filter Bills">
               {FILTERS.map((f) => (
@@ -201,7 +212,8 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             )}
           </section>
         </>
-      )}
+        )}
+      </div>
 
       {openBill !== null && (
         <BillDetail
