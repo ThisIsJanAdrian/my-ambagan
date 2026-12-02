@@ -1,0 +1,384 @@
+/* MyAmbagan design system, after the Wise design (DESIGN.md): tokens first, then shared classes (.btn, .card, .row), then screens.
+   Wise lime is the single brand accent and is reserved for primary actions and the active tab; status uses the semantic
+   palette (never lime). Surface contrast carries elevation: white cards on a sage canvas, no shadows.
+   5-step type scale (12, 14, 16, 20, 25) on a 16px base; spacing in 4px multiples. */
+:root {
+  --step-1: clamp(0.72rem, 0.7rem + 0.1vw, 0.75rem);
+  --step-2: clamp(0.82rem, 0.8rem + 0.1vw, 0.875rem);
+  --step-3: 1rem;
+  --step-4: clamp(1.1rem, 1.02rem + 0.35vw, 1.25rem);
+  --step-5: clamp(1.35rem, 1.2rem + 0.7vw, 1.5625rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --tap: 3rem; /* 48px, like Wise's buttons */
+  --bar-h: 4rem; /* phone bottom bar */
+  --radius: 1.5rem; /* rounded.xl: buttons, cards, sheets */
+  --radius-lg: 1rem;
+  --radius-md: 0.75rem; /* inputs */
+  --card-pad: 1.25rem;
+
+  --ink: #0e0f0c;
+  --canvas-soft: #e8ebe6;
+  --primary: #9fe870;
+  --primary-hover: #cdffad;
+  --on-primary: #0e0f0c;
+  --primary-pale: #e2f6d5;
+
+  --bg: #e8ebe6;
+  --card: #ffffff;
+  --text: #0e0f0c;
+  --muted: #5c5e5b;
+  --border: #d6dad2;
+  --line: #0e0f0c; /* hairline on inputs and outline buttons */
+  --link: #163300; /* ink-deep: text-style actions and focus */
+  --danger: #a72027; /* negative text */
+  --danger-solid: #d03238;
+  --on-danger: #ffffff;
+  --positive: #054d28; /* positive text */
+  --skeleton: #d6dad2;
+  --chip-settled-bg: #e2f6d5;
+  --chip-settled-fg: #054d28;
+  --chip-paid-bg: #ffd11a;
+  --chip-paid-fg: #4a3b1c;
+  --chip-unpaid-bg: #e8ebe6;
+  --chip-unpaid-fg: #454745;
+  --chip-void-bg: #320707;
+  --chip-void-fg: #ffffff;
+  --dot-bill: #2ead4b;
+  --dot-pay: #ffb300;
+  --dot-member: #38c8ff;
+  --scrim: rgba(14, 15, 12, 0.55);
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-head: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141612;
+    --card: #1f221c;
+    --text: #f2f4ee;
+    --muted: #a9aea4;
+    --border: #33372f;
+    --line: #c9cdc2;
+    --link: #9fe870;
+    --danger: #ff9399;
+    --positive: #5fd37b;
+    --skeleton: #2b2f27;
+    --chip-settled-bg: #163300;
+    --chip-settled-fg: #cdffad;
+    --chip-paid-bg: #4a3b1c;
+    --chip-paid-fg: #ffd11a;
+    --chip-unpaid-bg: #2b2f27;
+    --chip-unpaid-fg: #d5d9cf;
+    --chip-void-bg: #320707;
+    --chip-void-fg: #ffb3b6;
+    --scrim: rgba(0, 0, 0, 0.65);
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-feature-settings: "calt";
+  font-size: var(--step-3);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere; /* long unbroken titles, Usernames and Room IDs wrap instead of widening the page */
+}
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-family: var(--font-head); font-weight: 800; font-size: var(--step-5); letter-spacing: -0.01em; }
+h2 { font-family: var(--font-body); font-weight: 600; font-size: var(--step-4); letter-spacing: -0.02em; }
+h3 { font-family: var(--font-body); font-weight: 600; font-size: var(--step-3); }
+p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--muted); }
+.small { font-size: var(--step-2); }
+.tiny { font-size: var(--step-1); }
+.pos { color: var(--positive); }
+.neg { color: var(--danger); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* The one centered column on every device. */
+.column {
+  width: 100%;
+  max-width: 30rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg);
+  position: relative;
+}
+.content { padding: var(--space-4); padding-bottom: 8.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
+
+/* Buttons: primary (Wise lime pill), secondary (white, ink outline), destructive, text. 48px tall, 8px between neighbours. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--tap); padding: 0 var(--space-5);
+  border-radius: var(--radius); border: 1px solid transparent;
+  font-weight: 600; font-size: var(--step-3); cursor: pointer; text-decoration: none;
+  background: var(--primary); color: var(--on-primary);
+}
+.btn:hover:not(:disabled) { background: var(--primary-hover); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.secondary { background: var(--card); color: var(--text); border-color: var(--line); }
+.btn.secondary:hover:not(:disabled) { background: var(--bg); }
+.btn.destructive { background: var(--danger-solid); color: var(--on-danger); }
+.btn.destructive:hover:not(:disabled) { background: #a72027; }
+.btn.text { background: none; color: var(--link); padding: 0 var(--space-2); }
+.btn.text:hover:not(:disabled) { background: none; text-decoration: underline; }
+.btn.text.destructive { color: var(--danger); background: none; }
+.btn.block { width: 100%; }
+.btn.small { min-height: var(--tap); font-size: var(--step-2); padding: 0 var(--space-4); }
+.btn-row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.btn-row > .grow { flex: 1; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  min-width: var(--tap); min-height: var(--tap); border: 0; background: none; cursor: pointer; border-radius: 999px; color: var(--text);
+}
+.icon-btn:hover { background: var(--bg); }
+.icon { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Cards: white on the sage canvas, no border; the surface contrast is the elevation. */
+.card { min-width: 0; background: var(--card); border-radius: var(--radius); padding: var(--card-pad); display: grid; gap: var(--space-3); }
+.row { min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.list > li { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.list > li:last-child { border-bottom: 0; }
+.heading-date { font-size: var(--step-2); color: var(--muted); font-weight: 600; padding: var(--space-2) var(--space-1) 0; }
+
+/* Chips: status is always a text label plus colour, from the semantic palette (never the brand lime). */
+.chip {
+  display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 var(--space-3);
+  border-radius: 999px; font-size: var(--step-1); font-weight: 600; background: var(--chip-unpaid-bg); color: var(--chip-unpaid-fg);
+}
+.chip.settled { background: var(--chip-settled-bg); color: var(--chip-settled-fg); }
+.chip.paid { background: var(--chip-paid-bg); color: var(--chip-paid-fg); }
+.chip.void { background: var(--chip-void-bg); color: var(--chip-void-fg); }
+.chip.tag { background: transparent; border: 1px solid var(--muted); color: var(--muted); }
+.filters { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.filter {
+  min-height: var(--tap); padding: 0 var(--space-4); border-radius: 999px; cursor: pointer;
+  background: var(--card); border: 1px solid transparent; font-size: var(--step-2); font-weight: 600;
+}
+.filter[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+/* Fields: white, 1px ink hairline, 12px radius */
+.field { display: grid; gap: var(--space-1); }
+.field > label, .label { font-size: var(--step-2); font-weight: 600; }
+.input {
+  width: 100%; min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-md);
+  border: 1px solid var(--line); background: var(--card);
+}
+textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
+.input[aria-invalid="true"] { border-color: var(--danger-solid); border-width: 2px; }
+.field-error { color: var(--danger); font-size: var(--step-2); }
+.field-ok { color: var(--positive); font-size: var(--step-2); }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-wrap .input { padding-right: 5.5rem; }
+.input-wrap .btn.text { position: absolute; right: 0; min-height: var(--tap); }
+.prefix { position: absolute; left: var(--space-4); color: var(--muted); font-size: var(--step-4); }
+.amount-input { padding-left: 2.4rem; font-size: var(--step-5); font-weight: 800; font-family: var(--font-head); min-height: 3.5rem; }
+
+/* Title bar */
+.titlebar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  min-height: 3.25rem; padding: 0 var(--space-2) 0 var(--space-4); background: var(--card); border-bottom: 1px solid var(--border);
+}
+.title-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); background: none; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 500; padding: 0; max-width: 100%; text-align: left; }
+.title-btn span { overflow-wrap: anywhere; }
+
+/* Bottom bar and the +. The active tab is a lime pill, the way Wise marks the active nav row. */
+.bottombar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 6;
+  background: var(--card); border-top: 1px solid var(--border);
+  display: flex; align-items: stretch; justify-content: space-around; gap: var(--space-1);
+  padding: var(--space-1) var(--space-2); padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
+}
+.tab {
+  flex: 1; min-height: 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: none; border: 0; border-radius: var(--radius-lg); cursor: pointer; color: var(--muted); font-size: var(--step-1); font-weight: 600;
+}
+.tab[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
+.fab-center { flex: 1; display: flex; justify-content: center; align-items: flex-start; }
+.fab {
+  width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 0; cursor: pointer; background: var(--primary); color: var(--on-primary);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.fab:hover { background: var(--primary-hover); }
+.fab .icon { width: 1.75rem; height: 1.75rem; stroke-width: 2.5; }
+.fab-center .fab { margin-top: -1.5rem; border: 4px solid var(--card); }
+.fab-float { display: none; }
+@media (min-width: 48rem) {
+  .fab-center { display: none; }
+  .fab-float {
+    display: flex; position: fixed; bottom: 4.5rem; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem;
+    justify-content: flex-end; padding-right: var(--space-4); pointer-events: none; z-index: 6;
+  }
+  .fab-float .fab { pointer-events: auto; border: 0; }
+}
+
+/* Summary: the amounts are the brand moment, set in the heavy display face */
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.summary-grid > div { display: grid; gap: var(--space-1); }
+.big { font-size: var(--step-5); font-weight: 800; font-family: var(--font-head); line-height: 1.15; }
+
+/* Bill rows */
+.bill { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; text-align: left; background: none; border: 0; cursor: pointer; padding: 0; min-height: var(--tap); color: inherit; }
+.bill .left { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.bill .title-line { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.bill .pos-col { text-align: right; font-weight: 700; white-space: nowrap; }
+.bill.dim, .bill.voided { color: var(--muted); }
+.bill.voided .total { text-decoration: line-through; }
+
+/* Timeline */
+.timeline > li { display: grid; grid-template-columns: 0.75rem 1fr; gap: var(--space-3); align-items: start; }
+.dot { width: 0.75rem; height: 0.75rem; flex: none; border-radius: 50%; margin-top: 0.4rem; background: var(--muted); }
+.dot.tint-bill { background: var(--dot-bill); }
+.dot.tint-pay { background: var(--dot-pay); }
+.dot.tint-member { background: var(--dot-member); }
+.dot.tint-void { background: var(--danger-solid); }
+
+/* Overlays: full screens, sheets, toast, banner */
+.screen { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; }
+.screen-inner { flex: 1; width: 100%; max-width: 30rem; margin: 0 auto; }
+.screen-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; }
+.sticky-action { position: sticky; bottom: 0; padding: var(--space-3) var(--space-4); padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border); }
+.scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 30rem; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; padding: var(--space-5) var(--card-pad); display: grid; gap: var(--space-3); max-height: 90dvh; overflow-y: auto; }
+@media (min-width: 48rem) {
+  .scrim { align-items: center; }
+  .sheet { border-radius: var(--radius); }
+}
+/* Toasts float at the bottom left of the column, just above the bottom bar. */
+.toast-rail {
+  position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 40;
+  padding: 0 var(--space-4); pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
+}
+.toast {
+  max-width: 100%; background: var(--text); color: var(--bg); padding: var(--space-3) var(--space-5); border-radius: var(--radius-lg); font-size: var(--step-2); font-weight: 600;
+}
+.banner {
+  pointer-events: auto; display: grid; gap: var(--space-2); max-width: 100%;
+  background: var(--chip-void-bg); color: var(--chip-void-fg); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-solid); border-radius: var(--radius-lg); font-size: var(--step-2);
+}
+.banner .btn-row { justify-content: flex-start; }
+.banner .btn { background: transparent; color: inherit; border-color: currentColor; }
+.skeleton { background: var(--skeleton); border-radius: var(--radius-lg); height: 3.5rem; }
+.skeleton.line { height: 1rem; border-radius: 0.5rem; }
+.empty { text-align: center; color: var(--muted); padding: var(--space-5) var(--space-3); }
+
+/* Login and sign-up: an ink band with the wordmark in Wise lime (the polarity-flipped hero), and a white card */
+.auth { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ink); }
+.auth-top { padding: 3rem var(--space-4); color: var(--canvas-soft); display: grid; gap: var(--space-2); text-align: center; }
+.tagline { font-size: var(--step-3); }
+.wordmark { font-family: var(--font-head); font-weight: 800; font-size: 2.5rem; line-height: 1; color: var(--primary); letter-spacing: -0.02em; }
+.auth-sheet { flex: 1; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; padding: var(--space-5) var(--card-pad); }
+.auth-form { display: grid; gap: var(--space-4); max-width: 30rem; margin: 0 auto; }
+.steps { font-size: var(--step-2); color: var(--muted); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scrim, .toast { animation: fade 0.12s ease-out; }
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.amount-wrap { position: relative; display: flex; align-items: center; }
+.split-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 6.5rem; gap: var(--space-3); align-items: center; padding: var(--space-2) 0; }
+.split-row label.check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
+.split-row input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--link); }
+
+/* Small layout helpers (no inline styles anywhere) */
+.stack { display: grid; gap: var(--space-3); }
+.stack-sm { display: grid; gap: var(--space-2); }
+.stack-xs { display: grid; gap: var(--space-1); }
+.start { justify-self: start; }
+.end { text-align: right; }
+.center { text-align: center; }
+.strong { font-weight: 600; }
+.wrap-any { overflow-wrap: anywhere; }
+.btn.text.flush { padding: 0; }
+.flush { padding: 0; }
+.tight { gap: 0; }
+.flat { margin: 0; }
+.legend { padding: 0 var(--space-2); }
+.items-start { align-items: flex-start; }
+.justify-center { justify-content: center; }
+.justify-start { justify-content: flex-start; }
+.justify-between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.strike { text-decoration: line-through; }
+.pad-end { padding-bottom: 2rem; }
+.step-4 { font-size: var(--step-4); }
+.split-row label { display: flex; align-items: center; min-height: var(--tap); }
+
+.row > * { min-width: 0; }
+@media (max-width: 24rem) { .big { font-size: var(--step-4); } }
+.row > .icon-btn, .row > .btn { min-width: var(--tap); flex-shrink: 0; }
+
+/* Login and sign-up on a wide screen: the brand on the left half, the card on the right half, edge to edge. */
+@media (min-width: 48rem) {
+  .auth { flex-direction: row; }
+  .auth-top { flex: 1 1 0; min-width: 0; align-content: center; padding: 4rem; gap: var(--space-3); }
+  .auth-top .wordmark { font-size: 4rem; }
+  .auth-top .tagline { font-size: var(--step-4); }
+  .auth-sheet { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 0; padding: 2rem; }
+  .auth-form { width: 100%; max-width: 26rem; background: var(--card); border-radius: var(--radius); padding: 2rem; }
+}
+
+/* Home: two columns share the screen on desktop, stacked on a phone. */
+.home-left, .home-right { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.side-brand { display: none; }
+
+/* Desktop (48rem and up): the nav moves to a left sidebar and the app uses the whole window. */
+@media (min-width: 48rem) {
+  :root { --card-pad: 1.5rem; }
+  .column { max-width: none; padding-left: 14rem; }
+  .bottombar {
+    left: 0; top: 0; bottom: 0; transform: none; width: 14rem; max-width: none;
+    flex-direction: column; justify-content: flex-start; align-items: stretch; gap: var(--space-1);
+    padding: var(--space-4) var(--space-3); border-top: 0; border-right: 1px solid var(--border);
+  }
+  .side-brand { display: block; font-family: var(--font-head); font-weight: 800; font-size: var(--step-5); letter-spacing: -0.02em; padding: var(--space-2) var(--space-3) var(--space-4); }
+  .tab { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-4); border-radius: 999px; font-size: var(--step-3); }
+  .content { max-width: 40rem; margin: 0 auto; padding-bottom: 6rem; }
+  .content.wide { max-width: 80rem; }
+  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-5); }
+  .fab-float { left: auto; right: var(--space-5); bottom: var(--space-5); transform: none; width: auto; max-width: none; padding-right: 0; }
+  .toast-rail { left: 14rem; bottom: var(--space-5); transform: none; width: auto; max-width: 34rem; }
+}
+
+/* Room tab: ID chip, member rows, the three-dots menu */
+.chip-btn { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; color: inherit; }
+.chip-btn .chip { gap: var(--space-1); font-weight: 500; }
+.chip .icon { width: 0.875rem; height: 0.875rem; }
+.member-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.member-main { flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); background: none; border: 0; text-align: left; cursor: pointer; padding: 0; color: inherit; }
+.menu-wrap { position: relative; flex: none; }
+.menu-scrim { position: fixed; inset: 0; z-index: 9; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 10; min-width: 9rem; display: grid; padding: var(--space-1); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.menu .btn { justify-content: flex-start; }
+.member-log { padding: var(--space-2) 0 var(--space-3) var(--space-2); }
+
+/* Desktop Home: the summary stays put while the feed scrolls on its own. */
+@media (min-width: 48rem) {
+  .home-grid { height: calc(100dvh - 3.4rem); padding-bottom: 0; align-content: stretch; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .home-left, .home-right { overflow-y: auto; min-height: 0; max-height: 100%; }
+  .home-left, .home-right { padding-bottom: var(--space-4); }
+  .home-right { padding-bottom: 5rem; }
+}
+
+/* A screen that keeps the nav in view: below the bottom bar on a phone, right of the sidebar on desktop. */
+.screen.in-shell { z-index: 5; bottom: calc(var(--bar-h) + 1px + env(safe-area-inset-bottom)); }
+.screen.in-shell .screen-inner { max-width: 40rem; }
+@media (min-width: 48rem) {
+  .screen.in-shell { left: 14rem; bottom: 0; }
+}

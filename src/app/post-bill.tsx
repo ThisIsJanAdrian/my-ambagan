@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { giveLeftover, splitAmounts } from "@/lib/split";
+import { splitAmounts } from "@/lib/split";
+import { failure, peso, Screen, Skeleton, useUi } from "./ui";
 
-const link = { background: "none", border: 0, padding: 0, color: "#06c", cursor: "pointer", font: "inherit" } as const;
-
-/** Post a Bill: title, optional description, amount, and a checklist of the Members who owe the Payer. */
-export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me: string; onBack: () => void; onPosted: () => void }) {
+/** Post a Bill: Title, Total, and the Members splitting it. Opened by the + as a full screen. */
+export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me: string; onClose: () => void; onPosted: () => void }) {
+  const { banner } = useUi();
   const [usernames, setUsernames] = useState<string[] | null>(null);
   const [payer, setPayer] = useState("");
   const [title, setTitle] = useState("");
@@ -16,7 +16,7 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
   const [included, setIncluded] = useState<Record<string, boolean>>({});
   // Amounts the Payer typed; they survive ticking, unticking and changing the total.
   const [edited, setEdited] = useState<Record<string, number>>({});
-  const [message, setMessage] = useState("");
+  const [splitError, setSplitError] = useState("");
   const [busy, setBusy] = useState(false);
 
   // The checklist is the Members present right now, all ticked, the Payer included.
@@ -30,7 +30,7 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
       .order("joined_at")
       .then(({ data, error }) => {
         if (cancelled) return;
-        if (error) return setMessage(error.message);
+        if (error) return banner(failure(error));
         const rows = data as unknown as { account_id: string; accounts: { username: string } | null }[];
         const names = rows.map((r) => r.accounts?.username ?? "").filter(Boolean);
         setUsernames(names);
@@ -40,7 +40,7 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
     return () => {
       cancelled = true;
     };
-  }, [roomId, me]);
+  }, [roomId, me, banner]);
 
   const total = /^\d{1,9}$/.test(amountText.trim()) ? Number(amountText.trim()) : 0;
   const ticked = (usernames ?? []).filter((n) => included[n]);
@@ -48,97 +48,99 @@ export function PostBill({ roomId, me, onBack, onPosted }: { roomId: string; me:
   // The Payer's own portion counts toward the total whether or not they are ticked.
   const owing = payer && !ticked.includes(payer) ? [...ticked, payer] : ticked;
   const sum = owing.reduce((acc, n) => acc + (amounts[n] ?? 0), 0);
-  const leftover = total - sum;
+  const remaining = total - sum;
   // A ticked non-Payer Member must owe something; the server rejects the whole Bill otherwise.
   const zeroTicked = ticked.filter((n) => n !== payer && (amounts[n] ?? 0) <= 0);
-
-  function toggle(name: string) {
-    setIncluded({ ...included, [name]: !included[name] });
-  }
+  const ready = title.trim() !== "" && total > 0 && remaining === 0 && zeroTicked.length === 0 && ticked.some((n) => n !== payer) && usernames !== null && !busy;
 
   function edit(name: string, text: string) {
-    if (text !== "" && !/^\d+$/.test(text)) return setMessage("Amounts are whole pesos: digits only.");
-    setMessage("");
+    if (text !== "" && !/^\d+$/.test(text)) return setSplitError("Amounts are whole pesos: digits only.");
+    setSplitError("");
     setEdited({ ...edited, [name]: text === "" ? 0 : Number(text) });
   }
 
-  function assignLeftover(name: string) {
-    const next = giveLeftover(total, Object.fromEntries(owing.map((n) => [n, amounts[n] ?? 0])), name);
-    setMessage("");
-    setEdited(next);
-  }
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    setMessage("");
-    if (total <= 0) return setMessage("Enter a positive whole number of pesos (at most 9 digits).");
-    if (zeroTicked.length) return setMessage(`Untick or give an amount to: ${zeroTicked.join(", ")}.`);
-    if (leftover !== 0) return setMessage(`The amounts add up to ${sum}, not the total of ${total}.`);
+  async function post() {
     setBusy(true);
+    setSplitError("");
+    banner(null);
     const shares = owing.map((username) => ({ username, amount: amounts[username] ?? 0 })).filter((x) => x.amount > 0 || x.username !== payer);
     const { error } = await supabase.rpc("post_bill", {
       p_room_id: roomId,
-      p_title: title,
+      p_title: title.trim(),
       p_description: description.trim() === "" ? null : description,
       p_amount: total,
       p_shares: shares,
     });
     setBusy(false);
-    if (error) return setMessage(error.message);
-    onPosted();
+    if (!error) return onPosted();
+    const f = failure(error, () => void post());
+    if (f.retry) banner(f);
+    else setSplitError(f.message);
   }
 
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (ready) void post();
+  };
+
+  const remainingText = remaining === 0 ? `${peso(0)} remaining` : remaining > 0 ? `${peso(remaining)} remaining` : `${peso(-remaining)} over the total`;
+
   return (
-    <section>
-      <button type="button" onClick={onBack} style={link}>← Back to Room</button>
-      <h1>Post a Bill</h1>
+    <Screen title="Post a Bill" onClose={onClose}>
       <form onSubmit={submit}>
-        <p>
-          <label>Title<br />
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required style={{ width: "100%", fontSize: 16 }} />
-          </label>
-        </p>
-        <p>
-          <label>Description (optional)<br />
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={2} style={{ width: "100%", fontSize: 16 }} />
-          </label>
-        </p>
-        <p>
-          <label>Amount paid (whole pesos)<br />
-            <input value={amountText} onChange={(e) => setAmountText(e.target.value)} maxLength={9} inputMode="numeric" pattern="[0-9]*" required style={{ width: "100%", fontSize: 16 }} />
-          </label>
-        </p>
-        <h2 style={{ fontSize: 16 }}>Who is splitting this?</h2>
-        {usernames === null && !message && <p>Loading…</p>}
-        <ul style={{ listStyle: "none", padding: 0 }}>
-          {usernames?.map((name) => {
-            const isPayer = name === payer;
-            return (
-              <li key={name} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid #ddd" }}>
-                <input id={`m-${name}`} type="checkbox" checked={Boolean(included[name])} onChange={() => toggle(name)} />
-                <label htmlFor={`m-${name}`} style={{ flex: 1 }}>{name}{isPayer ? " (you, the Payer)" : ""}</label>
-                <input
-                  aria-label={`Amount for ${name}`}
-                  value={String(amounts[name] ?? 0)}
-                  disabled={!included[name] && !isPayer}
-                  onChange={(e) => edit(name, e.target.value)}
-                  inputMode="numeric"
-                  style={{ width: 90, fontSize: 16 }}
-                />
-                {(included[name] || isPayer) && leftover !== 0 && (
-                  <button type="button" onClick={() => assignLeftover(name)} title="Put the leftover on this Member">Leftover here</button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p role="status" style={{ color: leftover === 0 ? "#060" : "#b00020" }}>
-          {leftover === 0 ? "Amounts add up." : leftover > 0 ? `${leftover} left to assign.` : `${-leftover} over the total.`}
-        </p>
-        {zeroTicked.length > 0 && <p role="status" style={{ color: "#b00020" }}>Ticked with no amount: {zeroTicked.join(", ")}. Untick them or give them an amount.</p>}
-        {message && <p role="alert" style={{ color: "#b00020" }}>{message}</p>}
-        <button type="submit" disabled={busy || usernames === null || zeroTicked.length > 0} style={{ fontSize: 16, padding: "8px 16px" }}>Post Bill</button>
+        <div className="content pad-end">
+          <div className="field">
+            <label htmlFor="bill-title">Title</label>
+            <input id="bill-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} autoComplete="off" required />
+          </div>
+
+          <div className="field">
+            <label htmlFor="bill-total">Total</label>
+            <div className="amount-wrap">
+              <span className="prefix" aria-hidden="true">₱</span>
+              <input id="bill-total" className="input amount-input" value={amountText} onChange={(e) => setAmountText(e.target.value)} maxLength={9} inputMode="numeric" pattern="[0-9]*" autoComplete="off" required />
+            </div>
+          </div>
+
+          <fieldset className="card flat">
+            <legend className="label legend">Split between</legend>
+            {usernames === null ? (
+              <Skeleton rows={2} />
+            ) : (
+              <ul>
+                {usernames.map((name) => {
+                  const isPayer = name === payer;
+                  return (
+                    <li key={name} className="split-row">
+                      <input id={`m-${name}`} type="checkbox" checked={Boolean(included[name])} onChange={() => setIncluded({ ...included, [name]: !included[name] })} aria-label={`Include ${name}`} />
+                      <label htmlFor={`m-${name}`}>{name}{isPayer ? " (you, the Payer)" : ""}</label>
+                      <input
+                        className="input"
+                        aria-label={`Amount for ${name}`}
+                        value={String(amounts[name] ?? 0)}
+                        disabled={!included[name] && !isPayer}
+                        onChange={(e) => edit(name, e.target.value)}
+                        inputMode="numeric"
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p role="status" className={`strong ${remaining === 0 ? "pos" : "neg"}`}>{remainingText}</p>
+            {zeroTicked.length > 0 && <p className="field-error" role="status">No amount yet for {zeroTicked.join(", ")}. Untick them or give them an amount.</p>}
+            {splitError && <p className="field-error" role="alert">{splitError}</p>}
+          </fieldset>
+
+          <div className="field">
+            <label htmlFor="bill-description">Description (optional)</label>
+            <textarea id="bill-description" className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={2} />
+          </div>
+        </div>
+        <div className="sticky-action">
+          <button type="submit" className="btn block" disabled={!ready}>Post</button>
+        </div>
       </form>
-    </section>
+    </Screen>
   );
 }
