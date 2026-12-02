@@ -16,7 +16,7 @@ export default defineConfig({
   projects: [
     { name: "phone", use: { viewport: { width: 390, height: 844 } } },
     // The floating + only exists from 48rem up, so the post, mark and confirm journey runs once on a laptop too.
-    { name: "desktop", testMatch: ["**/bill-journey.spec.ts", "**/needs-action.spec.ts"], use: { viewport: { width: 1280, height: 800 } } },
+    { name: "desktop", testMatch: ["**/bill-journey.spec.ts", "**/needs-action.spec.ts", "**/desktop-layout.spec.ts"], use: { viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {
     command: `npx next dev -p ${PORT}`,

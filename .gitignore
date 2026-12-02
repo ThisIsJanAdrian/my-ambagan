@@ -30,3 +30,6 @@ next-env.d.ts
 # Playwright
 test-results/
 playwright-report/
+
+# Supabase Studio scratch queries
+supabase/snippets/
