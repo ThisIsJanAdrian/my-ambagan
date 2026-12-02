@@ -107,8 +107,11 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
 
+  // Pull-to-refresh arms only for a touch on the page itself. Screens, sheets, menus and the desktop columns scroll
+  // internally (window.scrollY stays 0), so a swipe up there must not count as a pull.
   const onTouchStart = (e: React.TouchEvent) => {
-    pullFrom.current = window.scrollY <= 0 ? e.touches[0].clientY : null;
+    const inScroller = (e.target as Element).closest(".screen, .sheet, .menu, .home-left, .home-right");
+    pullFrom.current = !inScroller && window.scrollY <= 0 ? e.touches[0].clientY : null;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const from = pullFrom.current;

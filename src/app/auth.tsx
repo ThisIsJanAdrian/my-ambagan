@@ -29,6 +29,9 @@ const SUBMIT: Record<Step, string> = {
 
 const SIGNUP_STEPS: Step[] = ["signup", "code", "username"];
 
+/** What set_username accepts: 3 to 30 of lowercase letters, numbers, dot, hyphen, underscore. "Available" only means not taken. */
+const USERNAME_OK = /^[a-z0-9._-]{3,30}$/;
+
 /** The flat brand band: the wordmark and tagline, centered. */
 function Band() {
   return (
@@ -81,7 +84,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
 
   // Live Username availability while typing.
   useEffect(() => {
-    if (step !== "username" || !username) {
+    if (step !== "username" || !username || !USERNAME_OK.test(username)) {
       setAvailable(null);
       return;
     }
@@ -246,6 +249,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
               <label htmlFor="username">Username</label>
               <input id="username" className="input mono" autoCapitalize="none" autoComplete="username" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required {...invalid("username")} />
               {showError("username")}
+              {!error && username !== "" && !USERNAME_OK.test(username) && <p className="muted small" role="status">3 to 30 characters: lowercase letters, numbers, dot, hyphen or underscore.</p>}
               {!error && available === true && <p className="field-ok" role="status">“{username}” is available.</p>}
               {!error && available === false && <p className="field-error" role="status">“{username}” is already taken.</p>}
             </div>

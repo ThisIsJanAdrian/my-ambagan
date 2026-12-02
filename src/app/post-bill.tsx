@@ -51,6 +51,9 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
   const remaining = total - sum;
   // A ticked non-Payer Member must owe something; the server rejects the whole Bill otherwise.
   const zeroTicked = ticked.filter((n) => n !== payer && (amounts[n] ?? 0) <= 0);
+  // Say why Post is disabled instead of leaving it silently greyed out.
+  const totalInvalid = amountText.trim() !== "" && total === 0;
+  const noOtherMember = usernames !== null && total > 0 && !ticked.some((n) => n !== payer);
   const ready = title.trim() !== "" && total > 0 && remaining === 0 && zeroTicked.length === 0 && ticked.some((n) => n !== payer) && usernames !== null && !busy;
 
   function edit(name: string, text: string) {
@@ -98,8 +101,9 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
             <label htmlFor="bill-total">Total</label>
             <div className="amount-wrap">
               <span className="prefix" aria-hidden="true">₱</span>
-              <input id="bill-total" className="input amount-input" value={amountText} onChange={(e) => setAmountText(e.target.value)} maxLength={9} inputMode="numeric" pattern="[0-9]*" autoComplete="off" required />
+              <input id="bill-total" className="input amount-input" value={amountText} onChange={(e) => setAmountText(e.target.value)} maxLength={9} inputMode="numeric" pattern="[0-9]*" autoComplete="off" required aria-invalid={totalInvalid ? true : undefined} aria-describedby={totalInvalid ? "total-error" : undefined} />
             </div>
+            {totalInvalid && <p className="field-error" id="total-error" role="alert">Enter the total as a positive whole number of pesos: digits only, no commas or decimals.</p>}
           </div>
 
           <fieldset className="card flat">
@@ -128,6 +132,7 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
               </ul>
             )}
             <p role="status" className={`strong ${remaining === 0 ? "pos" : "neg"}`}>{remainingText}</p>
+            {noOtherMember && <p className="field-error" role="status">Tick at least one other Member to split with.</p>}
             {zeroTicked.length > 0 && <p className="field-error" role="status">No amount yet for {zeroTicked.join(", ")}. Untick them or give them an amount.</p>}
             {splitError && <p className="field-error" role="alert">{splitError}</p>}
           </fieldset>

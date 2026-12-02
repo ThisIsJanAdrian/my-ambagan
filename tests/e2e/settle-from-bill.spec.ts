@@ -11,7 +11,7 @@ test("the Payer settles a debtor's Share from the Bill screen, and the Bill can 
   await page.getByLabel("Title").fill("Groceries");
   await page.getByLabel("Total").fill("200");
   await page.getByRole("button", { name: "Post", exact: true }).click();
-  await page.getByRole("button", { name: /Groceries/ }).click();
+  await page.getByRole("button", { name: /^Groceries/ }).click();
 
   const detail = page.getByRole("dialog", { name: "Bill" });
   await expect(detail.getByRole("button", { name: "Void this Bill" })).toBeVisible();
@@ -44,11 +44,11 @@ test("the Payer confirms or rejects a debtor's payment from the Bill screen", as
   await page.getByLabel("Title").fill("Taxi");
   await page.getByLabel("Total").fill("200");
   await page.getByRole("button", { name: "Post", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Taxi/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Taxi/ })).toBeVisible();
 
   await markMyShareSent(debtor, roomId);
   await page.getByRole("button", { name: "Refresh" }).click();
-  await page.getByRole("button", { name: /Taxi/ }).click();
+  await page.getByRole("button", { name: /^Taxi/ }).click();
   const detail = page.getByRole("dialog", { name: "Bill" });
   await expect(detail.getByText("Marked paid")).toBeVisible();
   await expectComfortable(page);
@@ -68,7 +68,7 @@ test("the Payer confirms or rejects a debtor's payment from the Bill screen", as
   await markMyShareSent(debtor, roomId);
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Refresh" }).click();
-  await page.getByRole("button", { name: /Taxi/ }).click();
+  await page.getByRole("button", { name: /^Taxi/ }).click();
   await detail.getByRole("button", { name: `Confirm ${debtor.username}'s payment` }).click();
   await expect(page.getByRole("status").filter({ hasText: "Payment confirmed" })).toBeVisible();
   await expect(detail.getByText("Settled", { exact: true }).first()).toBeVisible();

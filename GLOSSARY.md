@@ -71,7 +71,7 @@ Derived from a Bill's Shares, never stored on its own. **Open** while any Share 
 _Avoid_: State, stage
 
 **Needs your action**:
-The Shares a Member must act on now: their own Unpaid Shares (to mark paid) and Marked-paid Shares awaiting their confirmation as Payer. Shown first on the Room's Home screen and hidden when empty.
+The Shares a Member must act on now: their own Unpaid Shares (to mark paid) and Marked-paid Shares awaiting their confirmation as Payer. Shown on the Room's Home screen under the summary. On a phone it is hidden when empty; on desktop it keeps a short placeholder and lists the first three, with "See all" for the rest.
 _Avoid_: Inbox, to-do, notifications
 
 **Void**:
