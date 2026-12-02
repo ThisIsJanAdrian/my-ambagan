@@ -48,7 +48,8 @@ export function useWide(): boolean {
 
 /* ---------- Money, dates, errors ---------- */
 
-export const peso = (n: number) => `₱${n.toLocaleString("en-PH")}`;
+const PESO = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 0 });
+export const peso = (n: number) => `₱${PESO.format(n)}`;
 
 const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

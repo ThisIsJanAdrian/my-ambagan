@@ -80,7 +80,16 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(roomId);
+      if (navigator.clipboard) await navigator.clipboard.writeText(roomId);
+      else {
+        // The Clipboard API needs HTTPS; on plain http (e.g. a LAN address) fall back to a hidden textarea.
+        const box = Object.assign(document.createElement("textarea"), { value: roomId });
+        document.body.append(box);
+        box.select();
+        const ok = document.execCommand("copy");
+        box.remove();
+        if (!ok) throw new Error("copy refused");
+      }
       toast("Room ID copied");
     } catch {
       banner("Could not copy. Select the Room ID and copy it by hand.");

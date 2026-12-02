@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Db } from "./harness";
+import { splitAmounts } from "../../src/lib/split";
 
 let db: Db;
 beforeEach(async () => {
@@ -169,5 +170,19 @@ describe("posting as a regular Member", () => {
     const types = (await ana.auditLog(roomId)).map((e) => e.event_type);
     expect(types[0]).toBe("bill_posted");
     expect(types).not.toContain("bill_approved");
+  });
+});
+
+describe("default split agrees with the form", () => {
+  it("post_bill's equal split matches splitAmounts, remainder on the Payer", async () => {
+    const ana = await db.createAccountNamed("ana");
+    const ben = await db.createAccountNamed("ben");
+    const cat = await db.createAccountNamed("cat");
+    const roomId = await ana.createRoom();
+    for (const m of [ben, cat]) await m.joinRoom(roomId);
+    await ana.postBill(roomId, { title: "Dinner", amount: 100 });
+    const expected = splitAmounts({ total: 100, ticked: ["ana", "ben", "cat"], payer: "ana", edited: {} });
+    const mine = async (who: typeof ben) => (await who.myShares(roomId))[0].amount;
+    expect([await mine(ben), await mine(cat)]).toEqual([expected.ben, expected.cat]);
   });
 });

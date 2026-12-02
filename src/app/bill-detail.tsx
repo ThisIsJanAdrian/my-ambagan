@@ -105,8 +105,10 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
 
   async function reject(l: Line) {
     setRejecting(null);
+    setBusy(true);
     banner(null);
     const { error } = await supabase.rpc("reject_share_paid", { p_share_id: l.share_id });
+    setBusy(false);
     if (error) banner(failure(error));
     else toast("Payment rejected");
     ctx.refresh();
@@ -114,8 +116,10 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
 
   async function settle(l: Line) {
     setSettling(null);
+    setBusy(true);
     banner(null);
     const { error } = await supabase.rpc("settle_share", { p_share_id: l.share_id });
+    setBusy(false);
     if (error) banner(failure(error));
     else toast(`${l.debtor_username}'s Share marked settled`);
     ctx.refresh();

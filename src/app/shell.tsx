@@ -102,7 +102,12 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
 
   // Data refetches on open, when the tab regains focus and on pull-to-refresh. No live subscriptions.
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    let last = Date.now();
+    // Skip the refetch when the page was hidden only briefly: each one re-downloads every list.
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - last > 30_000) refresh();
+      last = Date.now();
+    };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);

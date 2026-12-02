@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { splitAmounts } from "@/lib/split";
 import { failure, peso, Screen, Skeleton, useUi } from "./ui";
@@ -18,6 +18,7 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
   const [edited, setEdited] = useState<Record<string, number>>({});
   const [splitError, setSplitError] = useState("");
   const [busy, setBusy] = useState(false);
+  const posting = useRef(false); // state updates after a render, so a fast double-tap needs a ref
 
   // The checklist is the Members present right now, all ticked, the Payer included.
   useEffect(() => {
@@ -50,7 +51,7 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
   const sum = owing.reduce((acc, n) => acc + (amounts[n] ?? 0), 0);
   const remaining = total - sum;
   // A ticked non-Payer Member must owe something; the server rejects the whole Bill otherwise.
-  const zeroTicked = ticked.filter((n) => n !== payer && (amounts[n] ?? 0) <= 0);
+  const zeroTicked = total === 0 ? [] : ticked.filter((n) => n !== payer && (amounts[n] ?? 0) <= 0);
   // Say why Post is disabled instead of leaving it silently greyed out.
   const totalInvalid = amountText.trim() !== "" && total === 0;
   const noOtherMember = usernames !== null && total > 0 && !ticked.some((n) => n !== payer);
@@ -63,6 +64,8 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
   }
 
   async function post() {
+    if (posting.current) return;
+    posting.current = true;
     setBusy(true);
     setSplitError("");
     banner(null);
@@ -74,6 +77,7 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
       p_amount: total,
       p_shares: shares,
     });
+    posting.current = false;
     setBusy(false);
     if (!error) return onPosted();
     const f = failure(error, () => void post());
