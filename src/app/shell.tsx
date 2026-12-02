@@ -107,10 +107,16 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
 
-  // Pull-to-refresh arms only for a touch on the page itself. Screens, sheets, menus and the desktop columns scroll
-  // internally (window.scrollY stays 0), so a swipe up there must not count as a pull.
+  // Pull-to-refresh arms only for a touch on the page itself. Anything inside its own scroll container (a screen, a sheet,
+  // the desktop Home columns) scrolls internally while window.scrollY stays 0, so a swipe there must not count as a pull.
+  // On a phone the Home columns are plain page content, so they are found by their computed overflow, not by class.
   const onTouchStart = (e: React.TouchEvent) => {
-    const inScroller = (e.target as Element).closest(".screen, .sheet, .menu, .home-left, .home-right");
+    let el: Element | null = e.target as Element;
+    let inScroller = false;
+    for (; el && el !== document.body; el = el.parentElement) {
+      const overflowY = getComputedStyle(el).overflowY;
+      if (overflowY === "auto" || overflowY === "scroll") { inScroller = true; break; }
+    }
     pullFrom.current = !inScroller && window.scrollY <= 0 ? e.touches[0].clientY : null;
   };
   const onTouchEnd = (e: React.TouchEvent) => {

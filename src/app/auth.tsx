@@ -247,7 +247,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
             <div className="field">
               <p className="muted">It is how everyone in a Room sees you, and it is permanent.</p>
               <label htmlFor="username">Username</label>
-              <input id="username" className="input mono" autoCapitalize="none" autoComplete="username" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required {...invalid("username")} />
+              <input id="username" className="input mono" autoCapitalize="none" autoComplete="username" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} required {...invalid("username")} />
               {showError("username")}
               {!error && username !== "" && !USERNAME_OK.test(username) && <p className="muted small" role="status">3 to 30 characters: lowercase letters, numbers, dot, hyphen or underscore.</p>}
               {!error && available === true && <p className="field-ok" role="status">“{username}” is available.</p>}

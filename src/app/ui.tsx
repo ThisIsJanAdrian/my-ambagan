@@ -85,7 +85,7 @@ const READABLE = new Set(["22023", "23505", "23514", "28000", "42501", "42704", 
 export type Failure = { message: string; retry?: () => void };
 
 // Postgres raises some of the same codes itself (row-level security, check and unique constraints) with text no one should read.
-const INTERNAL = /violates|row-level security|duplicate key|constraint/i;
+const INTERNAL = /violates (row-level security|check constraint|unique constraint|foreign key constraint|not-null constraint)|new row .* violates|duplicate key value/i;
 
 /** Show database text only when it was written for people; anything unexpected becomes a retryable "Something went wrong". */
 export function failure(error: { message: string; code?: string }, retry?: () => void): Failure {
