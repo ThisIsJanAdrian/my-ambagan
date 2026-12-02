@@ -36,10 +36,10 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
       if (failed?.error) {
         // A failed fetch is not a missing Bill: say so and offer Retry.
         setLoadFailed(true);
-        return banner(failure(failed.error, ctx.refresh));
+        return banner(failure(failed.error)); // the inline Retry is the one way to try again
       }
       setLoadFailed(false);
-      if (!(d.data as Line[]).length) setMissing(true);
+      setMissing(!(d.data as Line[]).length);
       setLines(d.data as Line[]);
       setEvents(e.data as Event[]);
       setCanVoid((v.data as { id: number }[]).some((b) => b.id === billId));
