@@ -18,8 +18,8 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await expectComfortable(page);
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Bill posted" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("Open");
-  await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("+₱100");
+  await expect(page.getByRole("button", { name: /^Dinner/ })).toContainText("Open");
+  await expect(page.getByRole("button", { name: /^Dinner/ })).toContainText("+₱100");
 
   // The summary reads "You're owed", "You owe" and a plain signed Net; the per-person details start hidden on both layouts.
   const summary = page.getByRole("region", { name: "Summary" });
@@ -34,7 +34,7 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await expect(summary.getByText("before netting")).toHaveCount(0);
 
   // Opening the Bill shows its audit log in the content area and leaves the nav in view (side on desktop, bottom on phone).
-  await page.getByRole("button", { name: /Dinner/ }).click();
+  await page.getByRole("button", { name: /^Dinner/ }).click();
   const detail = page.getByRole("dialog", { name: "Bill" });
   await expect(detail.getByRole("heading", { name: "Audit log" })).toBeVisible();
   await expect(detail).toContainText(`${payer.username} posted this Bill`);
@@ -56,7 +56,7 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await second.getByRole("button", { name: /Mark paid/ }).click();
   await expect(second.getByRole("status").filter({ hasText: "Marked paid" })).toBeVisible();
   await expect(second.getByRole("heading", { name: /Needs your action \(/ })).toHaveCount(0); // desktop keeps the heading, without a count
-  await expect(second.getByRole("button", { name: /Dinner/ })).toContainText("Awaiting confirmation");
+  await expect(second.getByRole("button", { name: /^Dinner/ })).toContainText("Awaiting confirmation");
 
   // The Payer confirms receipt; the Bill settles.
   await page.getByRole("button", { name: "Refresh" }).click();
@@ -64,6 +64,6 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await page.getByRole("button", { name: /Confirm/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Payment confirmed" })).toBeVisible();
   await page.getByRole("button", { name: "Settled", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Dinner/ })).toContainText("Settled");
+  await expect(page.getByRole("button", { name: /^Dinner/ })).toContainText("Settled");
   await expectComfortable(page);
 });

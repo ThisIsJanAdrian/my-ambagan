@@ -15,7 +15,7 @@ test("Leave and Kick blocked by unsettled Shares show the reason before any conf
   await page.getByLabel("Total").fill("300");
   await page.getByLabel(`Include ${spare.username}`).uncheck();
   await page.getByRole("button", { name: "Post", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Lunch/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Lunch/ })).toBeVisible();
 
   // The debtor cannot leave: the reason appears, and no prompt asking for BYE does.
   const second = await otherSession(browser, page);

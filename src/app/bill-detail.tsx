@@ -19,6 +19,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
   const [canVoid, setCanVoid] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [settling, setSettling] = useState<Line | null>(null);
   const [rejecting, setRejecting] = useState<Line | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,12 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     ]).then(([d, e, v]) => {
       if (cancelled) return;
       const failed = [d, e, v].find((x) => x.error);
-      if (failed?.error) { setMissing(true); return banner(failure(failed.error)); }
+      if (failed?.error) {
+        // A failed fetch is not a missing Bill: say so and offer Retry.
+        setLoadFailed(true);
+        return banner(failure(failed.error, ctx.refresh));
+      }
+      setLoadFailed(false);
       if (!(d.data as Line[]).length) setMissing(true);
       setLines(d.data as Line[]);
       setEvents(e.data as Event[]);
@@ -123,7 +129,8 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     <Screen title="Bill" onClose={onClose} back inShell>
       <div className="content pad-end">
         {!head ? (
-          missing ? <p className="empty">This Bill is not available.</p> : <Skeleton rows={3} />
+          loadFailed ? <p className="empty">Could not load this Bill. <button type="button" className="btn text" onClick={ctx.refresh}>Retry</button></p>
+          : missing ? <p className="empty">This Bill is not available.</p> : <Skeleton rows={3} />
         ) : (
           <>
             <section className="card">

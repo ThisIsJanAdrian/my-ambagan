@@ -82,6 +82,18 @@ describe("settle_share", () => {
     expect(rows).toEqual([{ event_type: "share_settled", actor_username: "ben", target_username: "cat" }]);
   });
 
+  it("gives a Payer-settled Share a settled time, so it sorts with the rest of the history", async () => {
+    const { ben, roomId, catShare, danShare } = await setup();
+    await ben.run("select public.settle_share($1)", [catShare.id]);
+    await ben.run("select public.settle_share($1)", [danShare.id]);
+    for (const fn of ["settled_shares", "settled_history"]) {
+      const { rows } = await ben.run(`select id, settled_at from public.${fn}($1)`, [roomId]);
+      expect(rows.length).toBe(2);
+      expect(rows.every((r) => r.settled_at !== null), fn).toBe(true);
+      expect(rows.map((r) => Number(r.id))).toEqual([danShare.id, catShare.id]); // newest settlement first
+    }
+  });
+
   it("is refused to someone outside the Room", async () => {
     const { catShare } = await setup();
     const eve = await db.createAccountNamed("eve");
