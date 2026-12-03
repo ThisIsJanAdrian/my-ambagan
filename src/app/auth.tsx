@@ -27,6 +27,9 @@ const SUBMIT: Record<Step, string> = {
   "reset-password": "Set new password",
 };
 
+/** Where Back goes. Not offered on login, or on the Username step: the Account is already verified and signed in. */
+const BACK: Partial<Record<Step, Step>> = { signup: "login", code: "signup", "reset-request": "login", "reset-code": "reset-request" };
+
 const SIGNUP_STEPS: Step[] = ["signup", "code", "username"];
 
 /** What set_username accepts: 3 to 30 of lowercase letters, numbers, dot, hyphen, underscore. "Available" only means not taken. */
@@ -214,6 +217,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
       <Band />
       <div className="auth-sheet">
         <form className="auth-form" onSubmit={submit}>
+          {BACK[step] && <button type="button" className="btn text small" style={{ alignSelf: "flex-start" }} onClick={() => go(BACK[step]!)}>← Back</button>}
           {signupIndex >= 0 && <p className="steps">Step {signupIndex + 1} of 3</p>}
           <h1>{TITLE[step]}</h1>
 
