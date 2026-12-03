@@ -100,7 +100,24 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     };
   }, [currentId, me, refreshKey, banner, closeRoom]);
 
-  // Data refetches on open, when the tab regains focus and on pull-to-refresh. No live subscriptions.
+  // Another Member's action writes an Audit log entry; a burst of them triggers one debounced refresh.
+  useEffect(() => {
+    if (!currentId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const channel = supabase
+      .channel(`room-${currentId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "audit_log", filter: `room_id=eq.${currentId}` }, () => {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 500);
+      })
+      .subscribe();
+    return () => {
+      clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [currentId, refresh]);
+
+  // Data refetches on open, live on Room events, when the tab regains focus (fallback if the subscription dropped) and on pull-to-refresh.
   useEffect(() => {
     let last = Date.now();
     // Skip the refetch when the page was hidden only briefly: each one re-downloads every list.
