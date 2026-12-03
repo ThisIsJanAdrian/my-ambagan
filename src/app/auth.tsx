@@ -27,8 +27,8 @@ const SUBMIT: Record<Step, string> = {
   "reset-password": "Set new password",
 };
 
-/** Where Back goes. Not offered on login, or on the Username step: the Account is already verified and signed in. */
-const BACK: Partial<Record<Step, Step>> = { signup: "login", code: "signup", "reset-request": "login", "reset-code": "reset-request" };
+/** Where Back goes. Not offered on login. From Username it signs out: the Account is verified but has no Username yet, and logging in resumes here. */
+const BACK: Partial<Record<Step, Step>> = { signup: "login", code: "signup", "reset-request": "login", "reset-code": "reset-request", username: "login" };
 
 const SIGNUP_STEPS: Step[] = ["signup", "code", "username"];
 
@@ -106,7 +106,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
 
   function go(next: Step) {
     // Abandoning a half-finished reset: drop the session its code created.
-    if (step === "reset-password") void supabase.auth.signOut();
+    if (step === "reset-password" || step === "username") void supabase.auth.signOut();
     setError(null);
     setNotice("");
     setPassword("");
