@@ -44,6 +44,22 @@ _Avoid_: Title, alias
 The Room an Account most recently opened, remembered so login can return to it. Never returned once the Account has left that Room, been kicked from it, or the Room was deleted.
 _Avoid_: Default Room, current Room
 
+**Invite link**:
+A link that opens MyAmbagan with a Room ID prefilled so the Account joins that Room, after logging in or signing up if needed. It carries only the Room ID: it grants nothing extra, and a Lock still blocks it.
+_Avoid_: Invite code, magic link
+
+**Notification**:
+An Audit log entry that involves an Account and was caused by someone else, which that Account has not yet seen. Shown as a count on the Room and a "New" marker in the Log's For you view. Unlike Needs your action, it is an event, not a to-do.
+_Avoid_: Alert, push
+
+**Seen**:
+Per Account and Room, how far into the Audit log the Account has looked in For you. It is kept on the server, so seeing something on one device clears it on all.
+_Avoid_: Read, dismissed
+
+**For you / Everyone**:
+The two views of the Log. For you lists Audit log entries that involve the Account and were caused by someone else, and is where Notifications are counted. Everyone is the whole Room's Audit log, including the Account's own actions, and has no unread count.
+_Avoid_: Inbox, Focused, Others
+
 **Lock**:
 A Room state, set by the Creator or a Moderator, that blocks everyone who isn't a current Member from joining, former Members included, until it is unlocked.
 _Avoid_: Close, freeze
