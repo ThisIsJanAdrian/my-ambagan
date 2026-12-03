@@ -232,7 +232,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
       <Band />
       <div className="auth-sheet">
         <form className="auth-form" onSubmit={submit} noValidate>
-          {BACK[step] && <button type="button" className="btn text small" style={{ alignSelf: "flex-start" }} onClick={() => go(BACK[step]!)} aria-label="Back">←</button>}
+          {BACK[step] && <button type="button" className="btn text small back-btn" onClick={() => go(BACK[step]!)} aria-label="Back">←</button>}
           {signupIndex >= 0 && <p className="steps">Step {signupIndex + 1} of 3</p>}
           <h1>{TITLE[step]}</h1>
 
