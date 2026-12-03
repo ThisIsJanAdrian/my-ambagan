@@ -115,10 +115,25 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
     setStep(next);
   }
 
+  /** Our own messages instead of the browser's default bubbles (the form is noValidate). */
+  function validate(): { field: FieldName; message: string } | null {
+    const needsEmail = step === "login" || step === "signup" || step === "reset-request";
+    if (needsEmail && !email.trim()) return { field: "email", message: "Enter your email address." };
+    if (needsEmail && !/^\S+@\S+\.\S+$/.test(email.trim())) return { field: "email", message: "That does not look like an email address." };
+    if (step === "login" && !password) return { field: "password", message: "Enter your password." };
+    if ((step === "signup" || step === "reset-password") && password.length < 8) return { field: "password", message: "Use at least 8 characters for your password." };
+    if (step === "reset-password" && !confirm) return { field: "confirm", message: "Type your new password again to confirm it." };
+    if ((step === "code" || step === "reset-code") && !/^\d{6}$/.test(code)) return { field: "code", message: "Enter the 6-digit code from your email." };
+    if (step === "username" && !USERNAME_OK.test(username)) return { field: "username", message: "Choose a Username: 3 to 30 characters, lowercase letters, numbers, dot, hyphen or underscore." };
+    return null;
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setNotice("");
+    const invalid = validate();
+    setError(invalid);
+    if (invalid) return;
     setBusy(true);
     try {
       await run();
@@ -216,8 +231,8 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
     <div className="auth">
       <Band />
       <div className="auth-sheet">
-        <form className="auth-form" onSubmit={submit}>
-          {BACK[step] && <button type="button" className="btn text small" style={{ alignSelf: "flex-start" }} onClick={() => go(BACK[step]!)}>← Back</button>}
+        <form className="auth-form" onSubmit={submit} noValidate>
+          {BACK[step] && <button type="button" className="btn text small" style={{ alignSelf: "flex-start" }} onClick={() => go(BACK[step]!)} aria-label="Back">←</button>}
           {signupIndex >= 0 && <p className="steps">Step {signupIndex + 1} of 3</p>}
           <h1>{TITLE[step]}</h1>
 
