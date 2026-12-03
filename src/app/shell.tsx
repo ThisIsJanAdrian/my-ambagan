@@ -102,20 +102,29 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
 
   // Another Member's action writes an Audit log entry; a burst of them triggers one debounced refresh.
   useEffect(() => {
-    if (!currentId) return;
+    if (!currentId || !me) return;
+    let connected = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const channel = supabase
       .channel(`room-${currentId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "audit_log", filter: `room_id=eq.${currentId}` }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "audit_log", filter: `room_id=eq.${currentId}` }, (payload) => {
+        // My own actions already refresh explicitly.
+        if ((payload.new as { actor_id?: string }).actor_id === me) return;
         clearTimeout(timer);
         timer = setTimeout(refresh, 500);
       })
-      .subscribe();
+      .subscribe((status) => {
+        // A reconnect may have missed events: refetch once it is back.
+        if (status === "SUBSCRIBED") {
+          if (connected) refresh();
+          connected = true;
+        }
+      });
     return () => {
       clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
-  }, [currentId, refresh]);
+  }, [currentId, me, refresh]);
 
   // Data refetches on open, live on Room events, when the tab regains focus (fallback if the subscription dropped) and on pull-to-refresh.
   useEffect(() => {
