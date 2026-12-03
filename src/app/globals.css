@@ -81,7 +81,9 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* No rubber-band stretch at the page edges. Pull-to-refresh is our own touch handler in shell.tsx, so it still works. */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+.auth-sheet, .content, .sheet { overscroll-behavior: contain; }
 body {
   margin: 0;
   background: var(--bg);
