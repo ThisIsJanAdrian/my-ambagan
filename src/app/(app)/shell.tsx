@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { PostBill } from "@/app/(app)/home/post-bill";
 import { RoomActions } from "@/app/(app)/room/room-actions";
 import { failure, Icon, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
-import { takeInvite } from "@/app/invite";
+import { stashInvite, takeInvite } from "@/app/invite";
 import { SHARED } from "@/app/copy";
 import { ROOM } from "@/app/(app)/room/copy";
 
@@ -21,7 +21,7 @@ type ShellCtx = { ctx: RoomCtx | null; username: string; email: string; onLogged
 const ShellContext = createContext<ShellCtx | null>(null);
 export const useShell = () => useContext(ShellContext)!;
 
-const TAB_PATH: Record<Tab, string> = { home: "/home", room: "/room", log: "/log", account: "/account" };
+const TAB_PATH: Record<Tab, string> = { home: "/", room: "/room", log: "/log", account: "/account" };
 const tabOf = (pathname: string): Tab => (["room", "log", "account"] as const).find((t) => pathname.startsWith(TAB_PATH[t])) ?? "home";
 
 /** Signed-out visitors go to /login; otherwise the Shell around whichever tab the URL names. */
@@ -30,6 +30,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
+    // An old `/?join=<id>` link: hold the Room ID before any redirect to /login, and tidy the URL.
+    const legacy = new URLSearchParams(window.location.search).get("join");
+    if (legacy) {
+      stashInvite(legacy);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
     void (async () => {
       const { data } = await supabase.auth.getSession();
       const userId = data.session?.user.id;
@@ -60,7 +66,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
   const goHome = useCallback(() => {
-    if (pathRef.current !== "/home") router.push("/home");
+    if (pathRef.current !== "/") router.push("/");
   }, [router]);
   const [me, setMe] = useState("");
   const [email, setEmail] = useState("");

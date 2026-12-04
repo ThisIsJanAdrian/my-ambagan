@@ -14,7 +14,7 @@ test("tabs and Bills have their own URLs: Back works and a reload keeps the scre
   await postBillOwedBy(payer, roomId, debtor, "Routed", 100);
 
   await logIn(page, payer);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/$/);
 
   await page.getByRole("link", { name: "Room", exact: true }).click();
   await expect(page).toHaveURL(/\/room$/);
@@ -23,15 +23,15 @@ test("tabs and Bills have their own URLs: Back works and a reload keeps the scre
   await expect(page.getByRole("heading", { name: "Danger zone" })).toBeVisible();
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/$/);
 
   await page.getByRole("button", { name: /^Routed/ }).click();
-  await expect(page).toHaveURL(/\/home\/bills\/\d+$/);
+  await expect(page).toHaveURL(/\/bills\/\d+$/);
   await expect(page.getByRole("dialog", { name: "Bill" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Bill" })).toBeVisible();
 
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("dialog", { name: "Bill" })).toHaveCount(0);
 });

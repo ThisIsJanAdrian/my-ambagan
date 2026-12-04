@@ -13,7 +13,7 @@ export default function BillPage() {
   const { ctx } = useShell();
   if (!ctx) return null;
   // Back to wherever the Bill was opened from; a Bill opened straight from a link has nothing behind it, so go to Home.
-  const close = () => (window.history.length > 1 ? router.back() : router.replace("/home"));
+  const close = () => (window.history.length > 1 ? router.back() : router.replace("/"));
   return (
     <BillDetail
       billId={Number(id)}

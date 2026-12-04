@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useShell } from "@/app/(app)/shell";
-import { Home } from "./home";
+import { Home } from "@/app/(app)/home/home";
 
-/** Home stays mounted underneath the Bill screen (/home/bills/[id]), so its filters and scroll survive opening a Bill. */
+/** Home stays mounted underneath the Bill screen (/bills/[id]), so its filters and scroll survive opening a Bill. */
 export default function HomeLayout({ children }: { children: ReactNode }) {
   const { ctx } = useShell();
   if (!ctx) return null;

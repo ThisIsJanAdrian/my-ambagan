@@ -219,7 +219,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
                 <div key={g.heading} className="card tight">
                   <h3 className="heading-date flush">{g.heading}</h3>
                   <ul className="list">
-                    {g.rows.map((b) => <BillRow key={b.id} bill={b} onOpen={() => router.push(`/home/bills/${b.id}`)} />)}
+                    {g.rows.map((b) => <BillRow key={b.id} bill={b} onOpen={() => router.push(`/bills/${b.id}`)} />)}
                   </ul>
                 </div>
               ))

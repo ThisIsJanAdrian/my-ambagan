@@ -5,5 +5,5 @@ import { Auth } from "./auth";
 
 export default function LoginPage() {
   const router = useRouter();
-  return <Auth onEnter={() => router.replace("/home")} />;
+  return <Auth onEnter={() => router.replace("/")} />;
 }
