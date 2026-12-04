@@ -71,7 +71,7 @@ export async function joinRoom(member: TestAccount, roomId: string) {
 
 /** Log in through the login screen. */
 export async function logIn(page: Page, account: TestAccount) {
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();

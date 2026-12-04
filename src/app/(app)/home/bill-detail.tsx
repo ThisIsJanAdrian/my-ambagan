@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Timeline } from "./timeline";
-import { BILL_STATUS, Chip, ConfirmSheet, failure, peso, SHARE_STATUS, Screen, Skeleton, stamp, useUi, type RoomCtx } from "./ui";
+import { Timeline } from "@/app/(app)/log/timeline";
+import { BILL_STATUS, Chip, ConfirmSheet, failure, peso, SHARE_STATUS, Screen, Skeleton, stamp, useUi, type RoomCtx } from "@/app/ui";
+import { HOME } from "./copy";
 
 type Line = {
   bill_id: number; title: string; description: string | null; amount: number; payer_username: string; created_at: string;
@@ -63,7 +64,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     if (error) return banner(failure(error));
     if (!(data as { id: number }[]).some((b) => b.id === billId)) {
       setCanVoid(false);
-      return banner("This Bill can no longer be voided: one of its Shares is already Settled, or you no longer have permission.");
+      return banner(HOME.cannotVoid);
     }
     setConfirming(true);
   }
@@ -75,7 +76,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     const { error } = await supabase.rpc("confirm_share_paid", { p_share_id: l.share_id });
     setBusy(false);
     if (error) banner(failure(error));
-    else toast("Payment confirmed");
+    else toast(HOME.confirmed);
     ctx.refresh();
   }
 
@@ -85,7 +86,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     const { data, error } = await supabase.rpc("bill_detail", { p_bill_id: billId });
     if (error) return banner(failure(error));
     if (!(data as Line[]).some((x) => x.share_id === l.share_id && x.share_status === "unpaid")) {
-      banner(`${l.debtor_username}'s Share is no longer Unpaid. The Bill has been refreshed.`);
+      banner(HOME.shareNotUnpaid(l.debtor_username));
       return ctx.refresh();
     }
     setSettling(l);
@@ -97,7 +98,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     const { data, error } = await supabase.rpc("bill_detail", { p_bill_id: billId });
     if (error) return banner(failure(error));
     if (!(data as Line[]).some((x) => x.share_id === l.share_id && x.share_status === "marked_paid")) {
-      banner(`${l.debtor_username}'s payment is no longer waiting for your confirmation. The Bill has been refreshed.`);
+      banner(HOME.paymentNotWaiting(l.debtor_username));
       return ctx.refresh();
     }
     setRejecting(l);
@@ -110,7 +111,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     const { error } = await supabase.rpc("reject_share_paid", { p_share_id: l.share_id });
     setBusy(false);
     if (error) banner(failure(error));
-    else toast("Payment rejected");
+    else toast(HOME.rejected);
     ctx.refresh();
   }
 
@@ -121,7 +122,7 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
     const { error } = await supabase.rpc("settle_share", { p_share_id: l.share_id });
     setBusy(false);
     if (error) banner(failure(error));
-    else toast(`${l.debtor_username}'s Share marked settled`);
+    else toast(HOME.shareSettled(l.debtor_username));
     ctx.refresh();
   }
 
@@ -194,8 +195,8 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
 
       {rejecting && (
         <ConfirmSheet
-          title="Reject this payment?"
-          body={`${rejecting.debtor_username}'s payment of ${peso(rejecting.share_amount)} for “${head?.title}” goes back to Unpaid. They can mark it paid again.`}
+          title={HOME.rejectTitle}
+          body={HOME.rejectBodyBill(rejecting.debtor_username, peso(rejecting.share_amount), head?.title ?? "")}
           confirmLabel="Reject"
           onCancel={() => setRejecting(null)}
           onConfirm={() => reject(rejecting)}
@@ -204,8 +205,8 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
 
       {settling && (
         <ConfirmSheet
-          title={`Mark ${settling.debtor_username}'s Share settled?`}
-          body={`You are confirming you received ${peso(settling.share_amount)} from ${settling.debtor_username} for “${head?.title}”. It is recorded in the Audit log, cannot be undone, and this Bill can no longer be voided.`}
+          title={HOME.settleTitle(settling.debtor_username)}
+          body={HOME.settleBody(peso(settling.share_amount), settling.debtor_username, head?.title ?? "")}
           confirmLabel="Mark settled"
           onCancel={() => setSettling(null)}
           onConfirm={() => settle(settling)}
@@ -214,8 +215,8 @@ export function BillDetail({ billId, ctx, onClose, onVoided }: { billId: number;
 
       {confirming && head && (
         <ConfirmSheet
-          title="Void this Bill?"
-          body={`“${head.title}” and every unsettled Share on it are cancelled for everyone. It stays visible as Voided and this is recorded in the Audit log.`}
+          title={HOME.voidTitle}
+          body={HOME.voidBody(head.title)}
           confirmLabel="Void Bill"
           word="VOID"
           destructive

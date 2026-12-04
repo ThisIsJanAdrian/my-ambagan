@@ -6,7 +6,7 @@ test("sign up, verify the emailed code and choose a Username, ending on the No R
   const email = newEmail("e2e-signup");
   const username = newUsername("signup");
 
-  await page.goto("/");
+  await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   await expectComfortable(page);
 
@@ -30,7 +30,7 @@ test("sign up, verify the emailed code and choose a Username, ending on the No R
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "No Room" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create a Room" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Join with Room ID" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create a room" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Join with room ID" })).toBeVisible();
   await expectComfortable(page);
 });

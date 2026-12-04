@@ -1,35 +1,83 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { Home } from "./home";
-import { LogTab } from "./log-tab";
-import { MoreTab } from "./more-tab";
-import { PostBill } from "./post-bill";
-import { RoomActions } from "./room-actions";
-import { RoomTab } from "./room-tab";
-import { failure, Icon, Sheet, Skeleton, useUi, type RoomCtx } from "./ui";
+import { PostBill } from "@/app/(app)/home/post-bill";
+import { RoomActions } from "@/app/(app)/room/room-actions";
+import { failure, Icon, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
+import { stashInvite, takeInvite } from "@/app/invite";
+import { SHARED } from "@/app/copy";
+import { ROOM } from "@/app/(app)/room/copy";
 
 type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
-type Tab = "home" | "room" | "log" | "more";
+type Tab = "home" | "room" | "log" | "account";
 
 const PULL_PX = 80;
+
+/** What the tab pages need from the shell: the open Room, the Account, and the exits. */
+type ShellCtx = { ctx: RoomCtx | null; username: string; email: string; onLoggedOut: () => void; onGone: () => void | Promise<void> };
+const ShellContext = createContext<ShellCtx | null>(null);
+export const useShell = () => useContext(ShellContext)!;
+
+const TAB_PATH: Record<Tab, string> = { home: "/", room: "/room", log: "/log", account: "/account" };
+const tabOf = (pathname: string): Tab => (["room", "log", "account"] as const).find((t) => pathname.startsWith(TAB_PATH[t])) ?? "home";
+
+/** Signed-out visitors go to /login; otherwise the Shell around whichever tab the URL names. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [username, setUsername] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    // An old `/?join=<id>` link: hold the Room ID before any redirect to /login, and tidy the URL.
+    const legacy = new URLSearchParams(window.location.search).get("join");
+    if (legacy) {
+      stashInvite(legacy);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      const userId = data.session?.user.id;
+      const name = userId ? (await supabase.from("accounts").select("username").eq("id", userId).maybeSingle()).data?.username : null;
+      // No session, or signed up but no Username yet: the login screen resumes from there.
+      if (cancelled) return;
+      if (name) setUsername(name);
+      else router.replace("/login");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+  if (!username) return <div className="column"><div className="content"><Skeleton rows={4} /></div></div>;
+  return <Shell username={username} onLoggedOut={() => router.replace("/login")}>{children}</Shell>;
+}
 
 /** The Room's display name, falling back to its Room ID. */
 const roomLabel = (room: RoomRow) => room.name ?? room.id;
 
 /** Everything after login: the title bar, the four tabs, the + and the sheets that hang off them. */
-export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut: () => void }) {
+function Shell({ username, onLoggedOut, children }: { username: string; onLoggedOut: () => void; children: ReactNode }) {
   const { toast, banner } = useUi();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = tabOf(pathname);
+  // Callbacks below must not change when the URL does (the invite effect depends on them), so they read the path from a ref.
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+  const goHome = useCallback(() => {
+    if (pathRef.current !== "/") router.push("/");
+  }, [router]);
   const [me, setMe] = useState("");
   const [email, setEmail] = useState("");
   const [rooms, setRooms] = useState<RoomRow[] | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("home");
   const [posting, setPosting] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [invite, setInvite] = useState<{ id: string; error: string } | null>(null);
   const pullFrom = useRef<number | null>(null);
+  const pullTo = useRef<number | null>(null);
 
   const current = rooms?.find((r) => r.id === currentId) ?? null;
 
@@ -46,35 +94,49 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     return (last as string | null) ?? null;
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadRooms().then((last) => {
-      if (!cancelled) setCurrentId(last);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadRooms]);
-
   /** Back to the "No Room" screen after leaving, being removed, or a deleted Room. */
   const closeRoom = useCallback(async () => {
     const last = await loadRooms();
+    setInvite(null);
     setCurrentId(last);
-    setTab("home");
+    goHome();
     setPosting(false);
-  }, [loadRooms]);
+  }, [loadRooms, goHome]);
 
   const openRoom = useCallback(async (id: string, message?: string) => {
     await loadRooms();
+    setInvite(null);
     setCurrentId(id);
-    setTab("home");
+    goHome();
     setSwitching(false);
     banner(null);
     if (message) toast(message);
     // supabase-js calls are lazy: they only send when awaited, so a bare `void` here would never save anything.
     const { error } = await supabase.rpc("set_last_room", { p_room_id: id });
     if (error) banner(failure(error));
-  }, [loadRooms, toast, banner]);
+  }, [loadRooms, toast, banner, goHome]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadRooms().then(async (last) => {
+      if (cancelled) return;
+      const id = takeInvite();
+      if (!id) return setCurrentId(last);
+      // An Invite link grants nothing beyond the Room ID: the usual join rules (Lock included) apply.
+      const { data, error } = await supabase.rpc("join_room", { p_room_id: id });
+      if (cancelled) return;
+      const result = data?.[0];
+      if (!error && result && ["joined", "rejoined", "already_member"].includes(result.outcome)) {
+        await openRoom(id, result.outcome === "already_member" ? ROOM.alreadyIn : ROOM.joined);
+      } else {
+        setInvite({ id, error: error ? failure(error).message : (result?.message ?? ROOM.joinFailed) });
+        setCurrentId(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadRooms, openRoom]);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
@@ -91,7 +153,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       .then(({ data, error }) => {
         if (cancelled || error) return;
         if (!data) {
-          banner("You are no longer in that Room (you were removed, or it was deleted). Create a Room or join one with its Room ID.");
+          banner(SHARED.removedFromRoom);
           void closeRoom();
         }
       });
@@ -148,12 +210,19 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       const overflowY = getComputedStyle(el).overflowY;
       if (overflowY === "auto" || overflowY === "scroll") { inScroller = true; break; }
     }
-    pullFrom.current = !inScroller && window.scrollY <= 0 ? e.touches[0].clientY : null;
+    // Android can leave scrollY a fraction off zero at the top, so allow a pixel.
+    pullFrom.current = !inScroller && window.scrollY <= 1 ? e.touches[0].clientY : null;
+    pullTo.current = pullFrom.current;
   };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (pullFrom.current !== null) pullTo.current = e.touches[0].clientY;
+  };
+  // Android may end a downward drag with touchcancel (the browser claims the scroll), so both ends count, using the last position seen.
   const onTouchEnd = (e: React.TouchEvent) => {
     const from = pullFrom.current;
+    const to = e.changedTouches[0]?.clientY ?? pullTo.current;
     pullFrom.current = null;
-    if (from !== null && e.changedTouches[0].clientY - from > PULL_PX) refresh();
+    if (from !== null && to !== null && to - from > PULL_PX) refresh();
   };
 
   if (rooms === null) {
@@ -167,11 +236,11 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     : null;
   const hasRoom = Boolean(ctx);
 
-  const tabButton = (id: Tab, label: string, icon: "home" | "room" | "log" | "more") => (
-    <button type="button" className="tab" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
+  const tabButton = (id: Tab, label: string, icon: "home" | "room" | "log" | "account") => (
+    <Link href={TAB_PATH[id]} className="tab" aria-current={tab === id ? "page" : undefined}>
       <Icon name={icon} />
       {label}
-    </button>
+    </Link>
   );
   const plus = (
     <button type="button" className="fab" aria-label="Post a Bill" onClick={() => setPosting(true)}>
@@ -180,27 +249,22 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   );
 
   return (
-    <div className="column" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="column" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       {current && (
         <header className="titlebar">
-          <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} onClick={() => setSwitching(true)}>
+          <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} title="See rooms" onClick={() => setSwitching(true)}>
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
           </button>
+          <TitleActions roomId={current.id} />
         </header>
       )}
 
       <main>
-        {tab === "more" ? (
-          <MoreTab username={username} email={email} onLoggedOut={onLoggedOut} />
-        ) : !ctx ? (
-          <NoRoom rooms={rooms} onOpen={openRoom} />
-        ) : tab === "home" ? (
-          <Home key={ctx.roomId} ctx={ctx} />
-        ) : tab === "room" ? (
-          <RoomTab key={ctx.roomId} ctx={ctx} onGone={closeRoom} />
+        {!ctx && tab !== "account" ? (
+          <NoRoom rooms={rooms} onOpen={openRoom} invite={invite} />
         ) : (
-          <LogTab key={ctx.roomId} ctx={ctx} />
+          <ShellContext.Provider value={{ ctx, username, email, onLoggedOut, onGone: closeRoom }}>{children}</ShellContext.Provider>
         )}
       </main>
 
@@ -210,7 +274,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
         {hasRoom && tabButton("room", "Room", "room")}
         {hasRoom && <div className="fab-center">{plus}</div>}
         {hasRoom && tabButton("log", "Log", "log")}
-        {tabButton("more", "More", "more")}
+        {tabButton("account", "Account", "account")}
       </nav>
       {hasRoom && <div className="fab-float">{plus}</div>}
 
@@ -221,8 +285,8 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
           onClose={() => setPosting(false)}
           onPosted={() => {
             setPosting(false);
-            setTab("home");
-            toast("Bill posted");
+            goHome();
+            toast(SHARED.billPosted);
             refresh();
           }}
         />
@@ -253,13 +317,13 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
 }
 
 /** Shown when the Account has no last-opened Room (none yet, kicked, left, or deleted). */
-function NoRoom({ rooms, onOpen }: { rooms: RoomRow[]; onOpen: (id: string, message?: string) => void | Promise<void> }) {
+function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: string, message?: string) => void | Promise<void>; invite: { id: string; error: string } | null }) {
   return (
     <div className="content">
       <div className="card">
         <h1>No Room</h1>
-        <p className="muted">A Room is where a group keeps its Bills. Create one, or join a friend’s with its Room ID.</p>
-        <RoomActions onOpen={onOpen} />
+        <p className="muted">{SHARED.noRoomIntro}</p>
+        <RoomActions key={invite?.id} onOpen={onOpen} invite={invite} />
       </div>
       {rooms.length > 0 && (
         <section className="card" aria-labelledby="your-rooms">
@@ -275,6 +339,22 @@ function NoRoom({ rooms, onOpen }: { rooms: RoomRow[]; onOpen: (id: string, mess
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Copy the Room ID (shown on hover) or its Invite link without leaving the current tab. */
+function TitleActions({ roomId }: { roomId: string }) {
+  const { copyId, copyLink } = useCopy(roomId);
+  return (
+    <div className="row">
+      <div className="reveal-slot">
+        <button type="button" className="reveal-btn" aria-label="Copy room ID" title="Copy room ID" onClick={() => void copyId()}>
+          <span className="reveal mono" aria-hidden="true">{roomId}</span>
+          <Icon name="copy" />
+        </button>
+      </div>
+      <button type="button" className="icon-btn" aria-label="Share invite link" title="Share invite link" onClick={() => void copyLink()}><Icon name="link" /></button>
     </div>
   );
 }

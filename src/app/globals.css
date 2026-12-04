@@ -82,7 +82,7 @@
 
 * { box-sizing: border-box; }
 /* No rubber-band stretch at the page edges. Pull-to-refresh is our own touch handler in shell.tsx, so it still works. */
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 .auth-sheet, .content, .sheet { overscroll-behavior: contain; }
 body {
   margin: 0;
@@ -109,7 +109,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .pos { color: var(--positive); }
 .neg { color: var(--danger); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+/* The ring is for keyboard users only: page.tsx sets data-kbd on Tab and clears it on any pointer press. */
+:focus-visible { outline: none; }
+html[data-kbd] :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 /* The one centered column on every device. */
 .column {
@@ -197,6 +199,16 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
 }
 .title-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); background: none; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 500; padding: 0; max-width: 100%; text-align: left; }
 .title-btn span { overflow-wrap: anywhere; }
+/* The copy button in the title bar: the Room ID slides out to the left of the icon on hover, over the Room name. */
+.reveal-slot { position: relative; width: var(--tap); height: var(--tap); flex-shrink: 0; }
+.reveal-btn { position: absolute; right: 0; top: 0; height: 100%; min-width: var(--tap); display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; border-radius: 999px; color: var(--text);
+  /* (tap - icon) / 2 on the right keeps the icon exactly where it is while the pill grows to its left. */
+  padding: 0 calc((var(--tap) - 1.5rem) / 2); }
+.reveal { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; font-size: var(--step-2); transition: max-width 0.3s ease, margin 0.3s ease, opacity 0.3s ease; }
+@media (hover: hover) {
+  .reveal-btn:hover, .reveal-btn:focus-visible { background: var(--bg); z-index: 1; }
+  .reveal-btn:hover .reveal, .reveal-btn:focus-visible .reveal { max-width: 16rem; margin-left: 0.25rem; margin-right: var(--space-2); opacity: 1; } /* 0.75rem button padding + 0.25rem = 1rem on the left, a little more than the 0.75rem above and below */
+}
 
 /* Bottom bar and the +. The active tab is a lime pill, the way Wise marks the active nav row. */
 .bottombar {
@@ -206,7 +218,7 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
   padding: var(--space-1) var(--space-2); padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
 }
 .tab {
-  flex: 1; min-height: 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  flex: 1; text-decoration: none; min-height: 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: none; border: 0; border-radius: var(--radius-lg); cursor: pointer; color: var(--muted); font-size: var(--step-1); font-weight: 600;
 }
 .tab[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
@@ -362,8 +374,6 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
 }
 
 /* Room tab: ID chip, member rows, the three-dots menu */
-.chip-btn { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; color: inherit; }
-.chip-btn .chip { gap: var(--space-1); font-weight: 500; }
 .chip .icon { width: 0.875rem; height: 0.875rem; }
 .member-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .member-main { flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); background: none; border: 0; text-align: left; cursor: pointer; padding: 0; color: inherit; }

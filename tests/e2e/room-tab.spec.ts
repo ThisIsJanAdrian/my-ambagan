@@ -7,7 +7,7 @@ test("the Room tab: rename, Room ID chip, and a Member's own log", async ({ page
   await joinRoom(member, roomId);
 
   await logIn(page, creator);
-  await page.getByRole("button", { name: "Room", exact: true }).click();
+  await page.getByRole("link", { name: "Room", exact: true }).click();
 
   // The default name is the Room ID; no separate Room settings card.
   await expect(page.getByRole("heading", { name: roomId })).toBeVisible();
@@ -31,7 +31,7 @@ test("the Room tab: rename, Room ID chip, and a Member's own log", async ({ page
 
   const second = await otherSession(browser, page);
   await logIn(second, member);
-  await second.getByRole("button", { name: "Room", exact: true }).click();
+  await second.getByRole("link", { name: "Room", exact: true }).click();
   await expect(second.getByRole("heading", { name: "Boracay trip" })).toBeVisible();
   await expect(second.getByRole("button", { name: "Rename Room" })).toHaveCount(0);
 

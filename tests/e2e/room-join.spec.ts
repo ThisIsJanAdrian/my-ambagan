@@ -6,7 +6,7 @@ test("one Account creates a Room and a second Account joins it with the Room ID"
 
   await logIn(page, creator);
   await expect(page.getByRole("heading", { name: "No Room" })).toBeVisible();
-  await page.getByRole("button", { name: "Create a Room" }).click();
+  await page.getByRole("button", { name: "Create a room" }).click();
 
   const titleBar = page.getByRole("button", { name: /Switch Room/ });
   await expect(titleBar).toBeVisible();
@@ -15,7 +15,7 @@ test("one Account creates a Room and a second Account joins it with the Room ID"
   await expect(page.getByRole("status").filter({ hasText: "Room created" })).toBeVisible();
   await expectComfortable(page);
 
-  await page.getByRole("button", { name: "Room", exact: true }).click();
+  await page.getByRole("link", { name: "Room", exact: true }).click();
   await expect(page.getByRole("heading", { name: roomId })).toBeVisible();
   await expect(page.getByText(creator.username)).toBeVisible();
   await expect(page.getByText("Creator", { exact: true })).toBeVisible();
@@ -24,13 +24,13 @@ test("one Account creates a Room and a second Account joins it with the Room ID"
   const second = await otherSession(browser, page);
   await logIn(second, joiner);
   await expect(second.getByRole("heading", { name: "No Room" })).toBeVisible();
-  await second.getByRole("button", { name: "Join with Room ID" }).click();
+  await second.getByRole("button", { name: "Join with room ID" }).click();
   await second.getByLabel("Room ID", { exact: true }).fill(roomId);
   await expectComfortable(second);
   await second.getByRole("button", { name: "Join", exact: true }).click();
 
   await expect(second.getByRole("button", { name: /Switch Room/ })).toContainText(roomId);
-  await second.getByRole("button", { name: "Room", exact: true }).click();
+  await second.getByRole("link", { name: "Room", exact: true }).click();
   await expect(second.getByText(joiner.username)).toBeVisible();
   await expect(second.getByText(creator.username)).toBeVisible();
   await expectComfortable(second);
