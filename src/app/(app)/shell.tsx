@@ -12,7 +12,7 @@ import { SHARED } from "@/app/copy";
 import { ROOM } from "@/app/(app)/room/copy";
 
 type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
-type Tab = "home" | "room" | "log" | "more";
+type Tab = "home" | "room" | "log" | "account";
 
 const PULL_PX = 80;
 
@@ -21,8 +21,8 @@ type ShellCtx = { ctx: RoomCtx | null; username: string; email: string; onLogged
 const ShellContext = createContext<ShellCtx | null>(null);
 export const useShell = () => useContext(ShellContext)!;
 
-const TAB_PATH: Record<Tab, string> = { home: "/home", room: "/room", log: "/log", more: "/more" };
-const tabOf = (pathname: string): Tab => (["room", "log", "more"] as const).find((t) => pathname.startsWith(TAB_PATH[t])) ?? "home";
+const TAB_PATH: Record<Tab, string> = { home: "/home", room: "/room", log: "/log", account: "/account" };
+const tabOf = (pathname: string): Tab => (["room", "log", "account"] as const).find((t) => pathname.startsWith(TAB_PATH[t])) ?? "home";
 
 /** Signed-out visitors go to /login; otherwise the Shell around whichever tab the URL names. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -230,7 +230,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
     : null;
   const hasRoom = Boolean(ctx);
 
-  const tabButton = (id: Tab, label: string, icon: "home" | "room" | "log" | "more") => (
+  const tabButton = (id: Tab, label: string, icon: "home" | "room" | "log" | "account") => (
     <Link href={TAB_PATH[id]} className="tab" aria-current={tab === id ? "page" : undefined}>
       <Icon name={icon} />
       {label}
@@ -246,7 +246,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
     <div className="column" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       {current && (
         <header className="titlebar">
-          <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} onClick={() => setSwitching(true)}>
+          <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} title="See rooms" onClick={() => setSwitching(true)}>
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
           </button>
@@ -255,7 +255,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
       )}
 
       <main>
-        {!ctx && tab !== "more" ? (
+        {!ctx && tab !== "account" ? (
           <NoRoom rooms={rooms} onOpen={openRoom} invite={invite} />
         ) : (
           <ShellContext.Provider value={{ ctx, username, email, onLoggedOut, onGone: closeRoom }}>{children}</ShellContext.Provider>
@@ -268,7 +268,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
         {hasRoom && tabButton("room", "Room", "room")}
         {hasRoom && <div className="fab-center">{plus}</div>}
         {hasRoom && tabButton("log", "Log", "log")}
-        {tabButton("more", "More", "more")}
+        {tabButton("account", "Account", "account")}
       </nav>
       {hasRoom && <div className="fab-float">{plus}</div>}
 
@@ -337,13 +337,18 @@ function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: stri
   );
 }
 
-/** Copy the Room ID or its Invite link without leaving Home. */
+/** Copy the Room ID (shown on hover) or its Invite link without leaving the current tab. */
 function TitleActions({ roomId }: { roomId: string }) {
   const { copyId, copyLink } = useCopy(roomId);
   return (
     <div className="row">
-      <button type="button" className="icon-btn" aria-label="Copy Room ID" onClick={() => void copyId()}><Icon name="copy" /></button>
-      <button type="button" className="icon-btn" aria-label="Copy Invite link" onClick={() => void copyLink()}><Icon name="link" /></button>
+      <div className="reveal-slot">
+        <button type="button" className="reveal-btn" aria-label="Copy room ID" title="Copy room ID" onClick={() => void copyId()}>
+          <span className="reveal mono" aria-hidden="true">{roomId}</span>
+          <Icon name="copy" />
+        </button>
+      </div>
+      <button type="button" className="icon-btn" aria-label="Share invite link" title="Share invite link" onClick={() => void copyLink()}><Icon name="link" /></button>
     </div>
   );
 }

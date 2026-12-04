@@ -16,7 +16,12 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   log: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7" />,
-  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" />,
+  account: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   chevron: <path d="M6 9l6 6 6-6" />,
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,

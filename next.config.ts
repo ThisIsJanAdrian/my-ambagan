@@ -7,5 +7,6 @@ const headers = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 // shortcut: no Content-Security-Policy, Next's inline scripts need nonces; add one when the host is fixed.
-const nextConfig: NextConfig = { headers: async () => [{ source: "/:path*", headers }], allowedDevOrigins: ["192.168.*.*", "10.*.*.*", ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*.*`)] };
+// The dev-mode badge sits bottom-left, exactly where the desktop + button is, and swallows its clicks.
+const nextConfig: NextConfig = { devIndicators: false, headers: async () => [{ source: "/:path*", headers }], allowedDevOrigins: ["192.168.*.*", "10.*.*.*", ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*.*`)] };
 export default nextConfig;

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import type { AuditEntry } from "@/lib/events";
 import { Timeline } from "@/app/(app)/log/timeline";
-import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useCopy, useUi, type RoomCtx } from "@/app/ui";
+import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useUi, type RoomCtx } from "@/app/ui";
 import { ROOM } from "./copy";
 
 type Member = { account_id: string; is_moderator: boolean; accounts: { username: string } | null };
@@ -79,8 +79,6 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   const iAmCreator = me === creatorId;
   const iAmModerator = Boolean(members?.find((m) => m.account_id === me)?.is_moderator);
 
-  const { copyId, copyLink } = useCopy(roomId);
-
   /** Run a Room RPC; a rule that blocks it shows as a banner with the reason. */
   async function run(fn: string, args: Record<string, string>, done: string, after: () => void | Promise<void>): Promise<void> {
     banner(null);
@@ -139,17 +137,13 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   return (
     <div className="content">
       <section className="card" aria-labelledby="room-name">
-        <div className="stack-sm">
+        <div className="row justify-start wrap">
           <h2 id="room-name" className={`step-4${roomName ? "" : " mono"}`}>{displayName}</h2>
-          <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copyId()}>
-            <span className="chip tag mono">
-              {roomId}
-              <Icon name="copy" />
-            </span>
-          </button>
-        </div>
-        <div className="stack-sm">
-          <button type="button" className="btn secondary block" onClick={() => void copyLink()}>Copy link</button>
+          {iAmCreator && (
+            <button type="button" className="icon-btn" aria-label="Rename Room" title="Rename room" onClick={() => setRenaming(true)}>
+              <Icon name="edit" />
+            </button>
+          )}
         </div>
       </section>
 
@@ -210,7 +204,6 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
       <section className="card" aria-labelledby="danger-h">
         <h2 id="danger-h">Danger zone</h2>
         <div className="stack-sm">
-          {iAmCreator && <button type="button" className="btn secondary block" onClick={() => setRenaming(true)}>Rename room</button>}
           {(iAmCreator || iAmModerator) && <button type="button" className="btn secondary block" disabled title={ROOM.lockSoon}>Lock room</button>}
           {iAmCreator ? (
             <button type="button" className="btn destructive block" onClick={() => void ask({ kind: "delete" })}>Delete room</button>
