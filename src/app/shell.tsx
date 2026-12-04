@@ -8,7 +8,8 @@ import { MoreTab } from "./more-tab";
 import { PostBill } from "./post-bill";
 import { RoomActions } from "./room-actions";
 import { RoomTab } from "./room-tab";
-import { failure, Icon, Sheet, Skeleton, useUi, type RoomCtx } from "./ui";
+import { failure, Icon, Sheet, Skeleton, useCopyShare, useUi, type RoomCtx } from "./ui";
+import { takeInvite } from "./invite";
 
 type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
 type Tab = "home" | "room" | "log" | "more";
@@ -29,6 +30,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   const [posting, setPosting] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [invite, setInvite] = useState<{ id: string; error: string } | null>(null);
   const pullFrom = useRef<number | null>(null);
 
   const current = rooms?.find((r) => r.id === currentId) ?? null;
@@ -46,19 +48,10 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     return (last as string | null) ?? null;
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadRooms().then((last) => {
-      if (!cancelled) setCurrentId(last);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadRooms]);
-
   /** Back to the "No Room" screen after leaving, being removed, or a deleted Room. */
   const closeRoom = useCallback(async () => {
     const last = await loadRooms();
+    setInvite(null);
     setCurrentId(last);
     setTab("home");
     setPosting(false);
@@ -66,6 +59,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
 
   const openRoom = useCallback(async (id: string, message?: string) => {
     await loadRooms();
+    setInvite(null);
     setCurrentId(id);
     setTab("home");
     setSwitching(false);
@@ -75,6 +69,28 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     const { error } = await supabase.rpc("set_last_room", { p_room_id: id });
     if (error) banner(failure(error));
   }, [loadRooms, toast, banner]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadRooms().then(async (last) => {
+      if (cancelled) return;
+      const id = takeInvite();
+      if (!id) return setCurrentId(last);
+      // An Invite link grants nothing beyond the Room ID: the usual join rules (Lock included) apply.
+      const { data, error } = await supabase.rpc("join_room", { p_room_id: id });
+      if (cancelled) return;
+      const result = data?.[0];
+      if (!error && result && ["joined", "rejoined", "already_member"].includes(result.outcome)) {
+        await openRoom(id, result.outcome === "already_member" ? "You are already in this Room" : "Joined the Room");
+      } else {
+        setInvite({ id, error: error ? failure(error).message : (result?.message ?? "Could not join that Room.") });
+        setCurrentId(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadRooms, openRoom]);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
@@ -187,6 +203,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
           </button>
+          <TitleActions roomId={current.id} />
         </header>
       )}
 
@@ -194,7 +211,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
         {tab === "more" ? (
           <MoreTab username={username} email={email} onLoggedOut={onLoggedOut} />
         ) : !ctx ? (
-          <NoRoom rooms={rooms} onOpen={openRoom} />
+          <NoRoom rooms={rooms} onOpen={openRoom} invite={invite} />
         ) : tab === "home" ? (
           <Home key={ctx.roomId} ctx={ctx} />
         ) : tab === "room" ? (
@@ -253,13 +270,13 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
 }
 
 /** Shown when the Account has no last-opened Room (none yet, kicked, left, or deleted). */
-function NoRoom({ rooms, onOpen }: { rooms: RoomRow[]; onOpen: (id: string, message?: string) => void | Promise<void> }) {
+function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: string, message?: string) => void | Promise<void>; invite: { id: string; error: string } | null }) {
   return (
     <div className="content">
       <div className="card">
         <h1>No Room</h1>
         <p className="muted">A Room is where a group keeps its Bills. Create one, or join a friend’s with its Room ID.</p>
-        <RoomActions onOpen={onOpen} />
+        <RoomActions key={invite?.id} onOpen={onOpen} invite={invite} />
       </div>
       {rooms.length > 0 && (
         <section className="card" aria-labelledby="your-rooms">
@@ -275,6 +292,17 @@ function NoRoom({ rooms, onOpen }: { rooms: RoomRow[]; onOpen: (id: string, mess
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Copy the Room ID or share its Invite link without leaving Home. */
+function TitleActions({ roomId }: { roomId: string }) {
+  const { copyId, share } = useCopyShare(roomId);
+  return (
+    <div className="row">
+      <button type="button" className="icon-btn" aria-label="Copy Room ID" onClick={() => void copyId()}><Icon name="copy" /></button>
+      <button type="button" className="icon-btn" aria-label="Share Invite link" onClick={() => void share()}><Icon name="share" /></button>
     </div>
   );
 }

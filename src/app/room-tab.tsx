@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import type { AuditEntry } from "@/lib/events";
 import { Timeline } from "./timeline";
-import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useUi, type RoomCtx } from "./ui";
+import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useCopyShare, useUi, type RoomCtx } from "./ui";
 
 type Member = { account_id: string; is_moderator: boolean; accounts: { username: string } | null };
 type Pending =
@@ -78,23 +78,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   const iAmCreator = me === creatorId;
   const iAmModerator = Boolean(members?.find((m) => m.account_id === me)?.is_moderator);
 
-  async function copy() {
-    try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(roomId);
-      else {
-        // The Clipboard API needs HTTPS; on plain http (e.g. a LAN address) fall back to a hidden textarea.
-        const box = Object.assign(document.createElement("textarea"), { value: roomId });
-        document.body.append(box);
-        box.select();
-        const ok = document.execCommand("copy");
-        box.remove();
-        if (!ok) throw new Error("copy refused");
-      }
-      toast("Room ID copied");
-    } catch {
-      banner("Could not copy. Select the Room ID and copy it by hand.");
-    }
-  }
+  const { copyId, copyLink, share } = useCopyShare(roomId);
 
   /** Run a Room RPC; a rule that blocks it shows as a banner with the reason. */
   async function run(fn: string, args: Record<string, string>, done: string, after: () => void | Promise<void>): Promise<void> {
@@ -156,7 +140,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
       <section className="card" aria-labelledby="room-name">
         <div className="row justify-start wrap">
           <h2 id="room-name" className={`step-4${roomName ? "" : " mono"}`}>{displayName}</h2>
-          <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copy()}>
+          <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copyId()}>
             <span className="chip tag mono">
               {roomId}
               <Icon name="copy" />
@@ -167,6 +151,10 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
               <Icon name="edit" />
             </button>
           )}
+        </div>
+        <div className="btn-row">
+          <button type="button" className="btn secondary" onClick={() => void copyLink()}>Copy link</button>
+          <button type="button" className="btn secondary" onClick={() => void share()}>Share</button>
         </div>
         <div className="btn-row">
           {(iAmCreator || iAmModerator) && <button type="button" className="btn secondary" disabled title="Locking is coming soon">Lock Room</button>}

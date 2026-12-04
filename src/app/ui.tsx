@@ -1,6 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { inviteLink } from "@/lib/room-id";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 /* ---------- Icons (inline, decorative: the button that holds one carries the name) ---------- */
@@ -18,6 +19,7 @@ const paths: Record<string, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   chevron: <path d="M6 9l6 6 6-6" />,
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
+  share: <path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   refresh: <path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" />,
   back: <path d="M15 5l-7 7 7 7" />,
@@ -266,3 +268,39 @@ export type RoomCtx = {
   /** Re-read the Room list (after a rename) so the title bar and switcher pick up the new name. */
   reloadRooms: () => Promise<unknown>;
 };
+
+/** Copy the Room ID or its Invite link, or hand the link to the native share sheet (copying it where there is none). */
+export function useCopyShare(roomId: string) {
+  const { toast, banner } = useUi();
+  const copyText = async (text: string, done: string) => {
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(text);
+      else {
+        // The Clipboard API needs HTTPS; on plain http (e.g. a LAN address) fall back to a hidden textarea.
+        const box = Object.assign(document.createElement("textarea"), { value: text });
+        document.body.append(box);
+        box.select();
+        const ok = document.execCommand("copy");
+        box.remove();
+        if (!ok) throw new Error("copy refused");
+      }
+      toast(done);
+    } catch {
+      banner("Could not copy. Select the text and copy it by hand.");
+    }
+  };
+  const link = () => inviteLink(window.location.origin, roomId);
+  return {
+    copyId: () => copyText(roomId, "Room ID copied"),
+    copyLink: () => copyText(link(), "Invite link copied"),
+    share: async () => {
+      if (!navigator.share) return copyText(link(), "Invite link copied");
+      try {
+        await navigator.share({ title: "Join my Room on MyAmbagan", url: link() });
+      } catch (e) {
+        // Closing the share sheet is not an error.
+        if ((e as Error).name !== "AbortError") await copyText(link(), "Invite link copied");
+      }
+    },
+  };
+}
