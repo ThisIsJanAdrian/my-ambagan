@@ -17,13 +17,14 @@ describe("formatRoomId", () => {
   });
 
   it("extracts the Room ID from a pasted Invite link", () => {
+    expect(formatRoomId("https://ambagan.app/join/quick-snake-boots-power")).toBe("quick-snake-boots-power");
     expect(formatRoomId("https://ambagan.app/?join=quick-snake-boots-power")).toBe("quick-snake-boots-power");
-    expect(formatRoomId("http://localhost:3000/?join=quick-snake-boots-power&x=1")).toBe("quick-snake-boots-power");
+    expect(formatRoomId("http://localhost:3000/join/quick-snake-boots-power?x=1")).toBe("quick-snake-boots-power");
   });
 });
 
 describe("inviteLink", () => {
-  it("is the origin with ?join=<room id>", () => {
-    expect(inviteLink("https://ambagan.app", "quick-snake-boots-power")).toBe("https://ambagan.app/?join=quick-snake-boots-power");
+  it("is the origin with /join/<room id>", () => {
+    expect(inviteLink("https://ambagan.app", "quick-snake-boots-power")).toBe("https://ambagan.app/join/quick-snake-boots-power");
   });
 });

@@ -20,7 +20,7 @@ test("Leave and Kick blocked by unsettled Shares show a fixed message before any
   // The debtor cannot leave: the message appears, and no prompt asking for BYE does.
   const second = await otherSession(browser, page);
   await logIn(second, debtor);
-  await second.getByRole("button", { name: "Room", exact: true }).click();
+  await second.getByRole("link", { name: "Room", exact: true }).click();
   await second.getByRole("button", { name: "Leave Room" }).click();
   await expect(second.getByRole("alert").filter({ hasText: "You can’t leave yet because you currently have unsettled Shares." })).toBeVisible();
   await expect(second.getByRole("dialog")).toHaveCount(0);
@@ -31,7 +31,7 @@ test("Leave and Kick blocked by unsettled Shares show a fixed message before any
   expect(banner!.y + banner!.height, "banner sits above the bottom bar").toBeLessThanOrEqual(phoneBar!.y);
 
   // The Creator cannot kick the debtor either.
-  await page.getByRole("button", { name: "Room", exact: true }).click();
+  await page.getByRole("link", { name: "Room", exact: true }).click();
   await page.getByRole("button", { name: `Actions for ${debtor.username}` }).click();
   await page.getByRole("menuitem", { name: `Kick ${debtor.username}` }).click();
   await expect(page.getByRole("alert").filter({ hasText: `You can’t remove ${debtor.username} yet because they have unsettled Shares.` })).toBeVisible();

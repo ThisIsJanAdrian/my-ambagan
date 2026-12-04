@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Timeline } from "@/app/log/timeline";
+import { Timeline } from "@/app/(app)/log/timeline";
 import { BILL_STATUS, Chip, ConfirmSheet, failure, peso, SHARE_STATUS, Screen, Skeleton, stamp, useUi, type RoomCtx } from "@/app/ui";
 import { HOME } from "./copy";
 

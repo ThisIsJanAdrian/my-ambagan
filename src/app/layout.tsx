@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, Inter, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
+import { Providers } from "./providers";
 import "./globals.css";
 
 // Wise's display face is proprietary; Manrope at 800 is the open stand-in DESIGN.md suggests. Inter carries everything else.
@@ -14,7 +15,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${dmMono.variable}`}>
-      <body>{children}</body>
+      <body><Providers>{children}</Providers></body>
     </html>
   );
 }

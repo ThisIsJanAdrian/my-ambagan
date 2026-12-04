@@ -1,34 +1,71 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { Home } from "@/app/home/home";
-import { LogTab } from "@/app/log/log-tab";
-import { MoreTab } from "@/app/more/more-tab";
-import { PostBill } from "@/app/home/post-bill";
-import { RoomActions } from "@/app/room/room-actions";
-import { RoomTab } from "@/app/room/room-tab";
+import { PostBill } from "@/app/(app)/home/post-bill";
+import { RoomActions } from "@/app/(app)/room/room-actions";
 import { failure, Icon, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
 import { takeInvite } from "@/app/invite";
 import { SHARED } from "@/app/copy";
-import { ROOM } from "@/app/room/copy";
+import { ROOM } from "@/app/(app)/room/copy";
 
 type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
 type Tab = "home" | "room" | "log" | "more";
 
 const PULL_PX = 80;
 
+/** What the tab pages need from the shell: the open Room, the Account, and the exits. */
+type ShellCtx = { ctx: RoomCtx | null; username: string; email: string; onLoggedOut: () => void; onGone: () => void | Promise<void> };
+const ShellContext = createContext<ShellCtx | null>(null);
+export const useShell = () => useContext(ShellContext)!;
+
+const TAB_PATH: Record<Tab, string> = { home: "/home", room: "/room", log: "/log", more: "/more" };
+const tabOf = (pathname: string): Tab => (["room", "log", "more"] as const).find((t) => pathname.startsWith(TAB_PATH[t])) ?? "home";
+
+/** Signed-out visitors go to /login; otherwise the Shell around whichever tab the URL names. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [username, setUsername] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      const userId = data.session?.user.id;
+      const name = userId ? (await supabase.from("accounts").select("username").eq("id", userId).maybeSingle()).data?.username : null;
+      // No session, or signed up but no Username yet: the login screen resumes from there.
+      if (cancelled) return;
+      if (name) setUsername(name);
+      else router.replace("/login");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+  if (!username) return <div className="column"><div className="content"><Skeleton rows={4} /></div></div>;
+  return <Shell username={username} onLoggedOut={() => router.replace("/login")}>{children}</Shell>;
+}
+
 /** The Room's display name, falling back to its Room ID. */
 const roomLabel = (room: RoomRow) => room.name ?? room.id;
 
 /** Everything after login: the title bar, the four tabs, the + and the sheets that hang off them. */
-export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut: () => void }) {
+function Shell({ username, onLoggedOut, children }: { username: string; onLoggedOut: () => void; children: ReactNode }) {
   const { toast, banner } = useUi();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = tabOf(pathname);
+  // Callbacks below must not change when the URL does (the invite effect depends on them), so they read the path from a ref.
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+  const goHome = useCallback(() => {
+    if (pathRef.current !== "/home") router.push("/home");
+  }, [router]);
   const [me, setMe] = useState("");
   const [email, setEmail] = useState("");
   const [rooms, setRooms] = useState<RoomRow[] | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("home");
   const [posting, setPosting] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -56,22 +93,22 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
     const last = await loadRooms();
     setInvite(null);
     setCurrentId(last);
-    setTab("home");
+    goHome();
     setPosting(false);
-  }, [loadRooms]);
+  }, [loadRooms, goHome]);
 
   const openRoom = useCallback(async (id: string, message?: string) => {
     await loadRooms();
     setInvite(null);
     setCurrentId(id);
-    setTab("home");
+    goHome();
     setSwitching(false);
     banner(null);
     if (message) toast(message);
     // supabase-js calls are lazy: they only send when awaited, so a bare `void` here would never save anything.
     const { error } = await supabase.rpc("set_last_room", { p_room_id: id });
     if (error) banner(failure(error));
-  }, [loadRooms, toast, banner]);
+  }, [loadRooms, toast, banner, goHome]);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,10 +231,10 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   const hasRoom = Boolean(ctx);
 
   const tabButton = (id: Tab, label: string, icon: "home" | "room" | "log" | "more") => (
-    <button type="button" className="tab" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
+    <Link href={TAB_PATH[id]} className="tab" aria-current={tab === id ? "page" : undefined}>
       <Icon name={icon} />
       {label}
-    </button>
+    </Link>
   );
   const plus = (
     <button type="button" className="fab" aria-label="Post a Bill" onClick={() => setPosting(true)}>
@@ -218,16 +255,10 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       )}
 
       <main>
-        {tab === "more" ? (
-          <MoreTab username={username} email={email} onLoggedOut={onLoggedOut} />
-        ) : !ctx ? (
+        {!ctx && tab !== "more" ? (
           <NoRoom rooms={rooms} onOpen={openRoom} invite={invite} />
-        ) : tab === "home" ? (
-          <Home key={ctx.roomId} ctx={ctx} />
-        ) : tab === "room" ? (
-          <RoomTab key={ctx.roomId} ctx={ctx} onGone={closeRoom} />
         ) : (
-          <LogTab key={ctx.roomId} ctx={ctx} />
+          <ShellContext.Provider value={{ ctx, username, email, onLoggedOut, onGone: closeRoom }}>{children}</ShellContext.Provider>
         )}
       </main>
 
@@ -248,7 +279,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
           onClose={() => setPosting(false)}
           onPosted={() => {
             setPosting(false);
-            setTab("home");
+            goHome();
             toast(SHARED.billPosted);
             refresh();
           }}

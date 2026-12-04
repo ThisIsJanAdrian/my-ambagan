@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import pkg from "../../../package.json";
+import pkg from "../../../../package.json";
 import { supabase } from "@/lib/supabase";
 import { ConfirmSheet, failure, useUi } from "@/app/ui";
 import { MORE } from "./copy";

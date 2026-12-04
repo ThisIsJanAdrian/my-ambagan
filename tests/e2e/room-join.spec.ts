@@ -15,7 +15,7 @@ test("one Account creates a Room and a second Account joins it with the Room ID"
   await expect(page.getByRole("status").filter({ hasText: "Room created" })).toBeVisible();
   await expectComfortable(page);
 
-  await page.getByRole("button", { name: "Room", exact: true }).click();
+  await page.getByRole("link", { name: "Room", exact: true }).click();
   await expect(page.getByRole("heading", { name: roomId })).toBeVisible();
   await expect(page.getByText(creator.username)).toBeVisible();
   await expect(page.getByText("Creator", { exact: true })).toBeVisible();
@@ -30,7 +30,7 @@ test("one Account creates a Room and a second Account joins it with the Room ID"
   await second.getByRole("button", { name: "Join", exact: true }).click();
 
   await expect(second.getByRole("button", { name: /Switch Room/ })).toContainText(roomId);
-  await second.getByRole("button", { name: "Room", exact: true }).click();
+  await second.getByRole("link", { name: "Room", exact: true }).click();
   await expect(second.getByText(joiner.username)).toBeVisible();
   await expect(second.getByText(creator.username)).toBeVisible();
   await expectComfortable(second);

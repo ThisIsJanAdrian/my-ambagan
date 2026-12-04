@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import type { AuditEntry } from "@/lib/events";
-import { Timeline } from "@/app/log/timeline";
+import { Timeline } from "@/app/(app)/log/timeline";
 import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useCopy, useUi, type RoomCtx } from "@/app/ui";
 import { ROOM } from "./copy";
 

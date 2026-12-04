@@ -1,8 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { BillDetail } from "@/app/home/bill-detail";
 import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Screen, Skeleton, failure, useUi, useWide, type RoomCtx } from "@/app/ui";
 import { HOME } from "./copy";
 
@@ -43,7 +43,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
   const [allTasks, setAllTasks] = useState(false);
   const [filter, setFilter] = useState<Filter>("active");
   const [mineOnly, setMineOnly] = useState(false);
-  const [openBill, setOpenBill] = useState<number | null>(null);
+  const router = useRouter();
   const [rejecting, setRejecting] = useState<Awaiting | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -219,7 +219,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
                 <div key={g.heading} className="card tight">
                   <h3 className="heading-date flush">{g.heading}</h3>
                   <ul className="list">
-                    {g.rows.map((b) => <BillRow key={b.id} bill={b} onOpen={() => setOpenBill(b.id)} />)}
+                    {g.rows.map((b) => <BillRow key={b.id} bill={b} onOpen={() => router.push(`/home/bills/${b.id}`)} />)}
                   </ul>
                 </div>
               ))
@@ -235,19 +235,6 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             {tasks === 0 ? <p className="empty">Nothing needs your action right now.</p> : <section className="card"><ul className="list">{taskItems}</ul></section>}
           </div>
         </Screen>
-      )}
-
-      {openBill !== null && (
-        <BillDetail
-          billId={openBill}
-          ctx={ctx}
-          onClose={() => setOpenBill(null)}
-          onVoided={() => {
-            setOpenBill(null);
-            toast(HOME.billVoided);
-            refresh();
-          }}
-        />
       )}
 
       {rejecting && (

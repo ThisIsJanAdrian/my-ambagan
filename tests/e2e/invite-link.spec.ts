@@ -7,7 +7,7 @@ test("a logged-out friend opens an Invite link, signs up and lands in the Room",
   const roomId = await createRoom(creator);
   const email = newEmail("e2e-invitee");
 
-  await page.goto(`/?join=${roomId}`);
+  await page.goto(`/join/${roomId}`);
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -21,7 +21,7 @@ test("a logged-out friend opens an Invite link, signs up and lands in the Room",
   await expect(page.getByRole("status").filter({ hasText: "Joined the Room" })).toBeVisible();
 });
 
-test("an unknown Room in an Invite link shows the join error with the ID prefilled", async ({ page }) => {
+test("an old /?join= link still works, and an unknown Room shows the join error with the ID prefilled", async ({ page }) => {
   const account = await createAccount("e2e-lost");
   await page.goto("/?join=zzzzz-zzzzz-zzzzz-zzzzz");
   await page.getByLabel("Email").fill(account.email);
