@@ -6,12 +6,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { supabase } from "@/lib/supabase";
 import { PostBill } from "@/app/(app)/home/post-bill";
 import { RoomActions } from "@/app/(app)/room/room-actions";
-import { failure, Icon, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
+import { failure, Icon, peso, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
 import { stashInvite, takeInvite } from "@/app/invite";
 import { SHARED } from "@/app/copy";
 import { ROOM } from "@/app/(app)/room/copy";
 
 type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
+type Overview = { room_id: string; net: number; action_count: number };
 type Tab = "home" | "room" | "log" | "account";
 
 const PULL_PX = 80;
@@ -71,6 +72,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
   const [me, setMe] = useState("");
   const [email, setEmail] = useState("");
   const [rooms, setRooms] = useState<RoomRow[] | null>(null);
+  const [overview, setOverview] = useState<Record<string, Overview>>({});
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -81,18 +83,27 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
 
   const current = rooms?.find((r) => r.id === currentId) ?? null;
 
+  // Only the latest room_overview response counts, so a slow older one cannot overwrite newer figures.
+  const overviewSeq = useRef(0);
+  const loadOverview = useCallback(async () => {
+    const seq = ++overviewSeq.current;
+    const { data } = await supabase.rpc("room_overview");
+    if (data && seq === overviewSeq.current) setOverview(Object.fromEntries((data as Overview[]).map((o) => [o.room_id, o])));
+  }, []);
+
   /** Re-read my Rooms and which one login should return to. */
   const loadRooms = useCallback(async () => {
     const [{ data: auth }, { data: rows }, { data: last }] = await Promise.all([
       supabase.auth.getUser(),
       supabase.from("rooms").select("id, creator_id, name, created_at").order("created_at", { ascending: false }),
       supabase.rpc("last_room"),
+      loadOverview(),
     ]);
     setMe(auth.user?.id ?? "");
     setEmail(auth.user?.email ?? "");
     setRooms((rows as RoomRow[] | null) ?? []);
     return (last as string | null) ?? null;
-  }, []);
+  }, [loadOverview]);
 
   /** Back to the "No Room" screen after leaving, being removed, or a deleted Room. */
   const closeRoom = useCallback(async () => {
@@ -139,6 +150,11 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
   }, [loadRooms, openRoom]);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  // Keep the per-Room figures current as Home refreshes (loadRooms covers open, switch and leave).
+  useEffect(() => {
+    if (refreshKey > 0) void loadOverview();
+  }, [refreshKey, loadOverview]);
 
   // Membership check: reads only my own row; a missing row means I was removed or the Room is gone.
   useEffect(() => {
@@ -262,7 +278,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
 
       <main>
         {!ctx && tab !== "account" ? (
-          <NoRoom rooms={rooms} onOpen={openRoom} invite={invite} />
+          <NoRoom rooms={rooms} overview={overview} onOpen={openRoom} invite={invite} />
         ) : (
           <ShellContext.Provider value={{ ctx, username, email, onLoggedOut, onGone: closeRoom }}>{children}</ShellContext.Provider>
         )}
@@ -304,7 +320,10 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
                   onClick={() => (r.id === currentId ? setSwitching(false) : void openRoom(r.id))}
                 >
                   <span className="mono small">{roomLabel(r)}</span>
-                  {r.id === currentId && <span className="chip settled">Current</span>}
+                  <span className="row">
+                    <RoomFigures o={overview[r.id]} />
+                    {r.id === currentId && <span className="chip settled">Current</span>}
+                  </span>
                 </button>
               </li>
             ))}
@@ -317,7 +336,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
 }
 
 /** Shown when the Account has no last-opened Room (none yet, kicked, left, or deleted). */
-function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: string, message?: string) => void | Promise<void>; invite: { id: string; error: string } | null }) {
+function NoRoom({ rooms, overview, onOpen, invite }: { rooms: RoomRow[]; overview: Record<string, Overview>; onOpen: (id: string, message?: string) => void | Promise<void>; invite: { id: string; error: string } | null }) {
   return (
     <div className="content">
       <div className="card">
@@ -331,8 +350,9 @@ function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: stri
           <ul className="list">
             {rooms.map((r) => (
               <li key={r.id}>
-                <button type="button" className="btn text block justify-start" onClick={() => void onOpen(r.id)}>
+                <button type="button" className="btn text block justify-between" onClick={() => void onOpen(r.id)}>
                   <span className="mono small">{roomLabel(r)}</span>
+                  <RoomFigures o={overview[r.id]} />
                 </button>
               </li>
             ))}
@@ -340,6 +360,17 @@ function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: stri
         </section>
       )}
     </div>
+  );
+}
+
+/** My net and Needs-your-action count for one Room, as the switcher and the No Room list show them. */
+function RoomFigures({ o }: { o?: Overview }) {
+  if (!o) return null;
+  return (
+    <span className="small">
+      <span className={o.net > 0 ? "pos" : o.net < 0 ? "neg" : "muted"}>{o.net > 0 ? "+" : o.net < 0 ? "−" : ""}{peso(Math.abs(o.net))}</span>
+      {o.action_count > 0 && <span className="chip" aria-label={`${o.action_count} need your action`}>{o.action_count} to do</span>}
+    </span>
   );
 }
 

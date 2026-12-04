@@ -205,6 +205,12 @@ export class Account {
     return rows;
   }
 
+  /** One row per Room this Account is currently in: its net and Needs-your-action count. */
+  async roomOverview(): Promise<{ room_id: string; net: number; action_count: number }[]> {
+    const { rows } = await this.run("select room_id, net, action_count from public.room_overview() order by room_id");
+    return rows;
+  }
+
   /** Voided Bills this Account posted or had a Share on, newest first. */
   async voidedBills(roomId: string): Promise<{ id: number; payer_username: string; title: string; amount: number }[]> {
     const { rows } = await this.run("select id, payer_username, title, amount from public.voided_bills($1)", [roomId]);
