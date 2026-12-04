@@ -201,11 +201,13 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
 .title-btn span { overflow-wrap: anywhere; }
 /* The copy button in the title bar: the Room ID slides out to the left of the icon on hover, over the Room name. */
 .reveal-slot { position: relative; width: var(--tap); height: var(--tap); flex-shrink: 0; }
-.reveal-btn { position: absolute; right: 0; top: 0; height: 100%; min-width: var(--tap); display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; border-radius: 999px; color: var(--text); }
-.reveal { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; font-size: var(--step-2); transition: max-width 0.7s ease, margin 0.7s ease, opacity 0.7s ease; }
+.reveal-btn { position: absolute; right: 0; top: 0; height: 100%; min-width: var(--tap); display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; border-radius: 999px; color: var(--text);
+  /* (tap - icon) / 2 on the right keeps the icon exactly where it is while the pill grows to its left. */
+  padding: 0 calc((var(--tap) - 1.5rem) / 2); }
+.reveal { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; font-size: var(--step-2); transition: max-width 0.3s ease, margin 0.3s ease, opacity 0.3s ease; }
 @media (hover: hover) {
   .reveal-btn:hover, .reveal-btn:focus-visible { background: var(--bg); z-index: 1; }
-  .reveal-btn:hover .reveal, .reveal-btn:focus-visible .reveal { max-width: 16rem; margin-left: var(--space-3); opacity: 1; }
+  .reveal-btn:hover .reveal, .reveal-btn:focus-visible .reveal { max-width: 16rem; margin-left: 0.25rem; margin-right: var(--space-2); opacity: 1; } /* 0.75rem button padding + 0.25rem = 1rem on the left, a little more than the 0.75rem above and below */
 }
 
 /* Bottom bar and the +. The active tab is a lime pill, the way Wise marks the active nav row. */
