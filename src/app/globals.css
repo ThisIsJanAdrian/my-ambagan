@@ -82,7 +82,7 @@
 
 * { box-sizing: border-box; }
 /* No rubber-band stretch at the page edges. Pull-to-refresh is our own touch handler in shell.tsx, so it still works. */
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 .auth-sheet, .content, .sheet { overscroll-behavior: contain; }
 body {
   margin: 0;
@@ -109,7 +109,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .pos { color: var(--positive); }
 .neg { color: var(--danger); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+/* The ring is for keyboard users only: page.tsx sets data-kbd on Tab and clears it on any pointer press. */
+:focus-visible { outline: none; }
+html[data-kbd] :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 /* The one centered column on every device. */
 .column {

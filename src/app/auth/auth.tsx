@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { failure, Skeleton } from "./ui";
+import { failure, Skeleton } from "@/app/ui";
+import { AUTH } from "./copy";
 
 type Step = "login" | "signup" | "code" | "username" | "reset-request" | "reset-code" | "reset-password";
 type FieldName = "email" | "password" | "code" | "username" | "confirm";
@@ -11,7 +12,7 @@ const TITLE: Record<Step, string> = {
   login: "Log in",
   signup: "Create your account",
   code: "Check your email",
-  username: "Choose a Username",
+  username: "Choose a username",
   "reset-request": "Reset your password",
   "reset-code": "Enter your reset code",
   "reset-password": "Choose a new password",
@@ -118,13 +119,13 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
   /** Our own messages instead of the browser's default bubbles (the form is noValidate). */
   function validate(): { field: FieldName; message: string } | null {
     const needsEmail = step === "login" || step === "signup" || step === "reset-request";
-    if (needsEmail && !email.trim()) return { field: "email", message: "Enter your email address." };
-    if (needsEmail && !/^\S+@\S+\.\S+$/.test(email.trim())) return { field: "email", message: "That does not look like an email address." };
-    if (step === "login" && !password) return { field: "password", message: "Enter your password." };
-    if ((step === "signup" || step === "reset-password") && password.length < 8) return { field: "password", message: "Use at least 8 characters for your password." };
-    if (step === "reset-password" && !confirm) return { field: "confirm", message: "Type your new password again to confirm it." };
-    if ((step === "code" || step === "reset-code") && !/^\d{6}$/.test(code)) return { field: "code", message: "Enter the 6-digit code from your email." };
-    if (step === "username" && !USERNAME_OK.test(username)) return { field: "username", message: "Choose a Username: 3 to 30 characters, lowercase letters, numbers, dot, hyphen or underscore." };
+    if (needsEmail && !email.trim()) return { field: "email", message: AUTH.emailMissing };
+    if (needsEmail && !/^\S+@\S+\.\S+$/.test(email.trim())) return { field: "email", message: AUTH.emailInvalid };
+    if (step === "login" && !password) return { field: "password", message: AUTH.passwordMissing };
+    if ((step === "signup" || step === "reset-password") && password.length < 8) return { field: "password", message: AUTH.passwordShort };
+    if (step === "reset-password" && !confirm) return { field: "confirm", message: AUTH.confirmMissing };
+    if ((step === "code" || step === "reset-code") && !/^\d{6}$/.test(code)) return { field: "code", message: AUTH.codeInvalid };
+    if (step === "username" && !USERNAME_OK.test(username)) return { field: "username", message: AUTH.usernameInvalid };
     return null;
   }
 
@@ -149,7 +150,7 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
       setStep("code");
     } else if (step === "code") {
       const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "signup" });
-      if (error) return setError({ field: "code", message: "That code is wrong or has expired." });
+      if (error) return setError({ field: "code", message: AUTH.signupCodeWrong });
       setStep("username");
     } else if (step === "username") {
       const { error } = await supabase.rpc("set_username", { p_username: username });
@@ -158,23 +159,23 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
     } else if (step === "login") {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error || !data.user) {
-        // Deliberately the same for a wrong password, an unknown email or an unverified sign-up.
-        return setError({ field: "password", message: "Email or password is incorrect, or the email has not been verified yet." });
+        // Deliberately the same for a wrong password or an unknown email.
+        return setError({ field: "password", message: AUTH.loginWrong });
       }
       await enter(data.user.id);
     } else if (step === "reset-request") {
       await supabase.auth.resetPasswordForEmail(email);
       // Same answer whether or not the email is registered.
       setStep("reset-code");
-      setNotice(`If ${email} is registered, we emailed it a 6-digit code.`);
+      setNotice(AUTH.resetNotice(email));
     } else if (step === "reset-code") {
       // Accepting the code uses it up and starts a session; the password is set on the next screen.
       const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "recovery" });
-      if (error) return setError({ field: "code", message: "That code is wrong or has expired. Your old password still works." });
+      if (error) return setError({ field: "code", message: AUTH.resetCodeWrong });
       setCode("");
       setStep("reset-password");
     } else if (step === "reset-password") {
-      if (password !== confirm) return setError({ field: "confirm", message: "The two passwords do not match." });
+      if (password !== confirm) return setError({ field: "confirm", message: AUTH.passwordMismatch });
       const { error } = await supabase.auth.updateUser({ password });
       if (error) return setError({ field: "password", message: error.message });
       const { data } = await supabase.auth.getUser();
@@ -244,33 +245,33 @@ export function Auth({ onEnter }: { onEnter: (username: string) => void }) {
           )}
           {step === "reset-request" && (
             <>
-              <p className="muted">Enter your email and we will send you a code to reset your password.</p>
+              <p className="muted">{AUTH.resetRequestHelp}</p>
               {emailField}
             </>
           )}
           {step === "code" && (
             <>
-              <p className="muted">We emailed a 6-digit code to {email}.</p>
+              <p className="muted">{AUTH.codeSent(email)}</p>
               {codeField}
             </>
           )}
           {step === "reset-code" && codeField}
           {step === "reset-password" && (
             <>
-              <p className="muted">Code accepted. Choose your new password.</p>
+              <p className="muted">{AUTH.resetCodeAccepted}</p>
               {passwordField("password", "New password", password, setPassword, "new-password")}
               {passwordField("confirm", "Confirm new password", confirm, setConfirm, "new-password")}
             </>
           )}
           {step === "username" && (
             <div className="field">
-              <p className="muted">It is how everyone in a Room sees you, and it is permanent.</p>
+              <p className="muted">{AUTH.usernameHelp}</p>
               <label htmlFor="username">Username</label>
               <input id="username" className="input mono" autoCapitalize="none" autoComplete="username" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} required {...invalid("username")} />
               {showError("username")}
-              {!error && username !== "" && !USERNAME_OK.test(username) && <p className="muted small" role="status">3 to 30 characters: lowercase letters, numbers, dot, hyphen or underscore.</p>}
-              {!error && available === true && <p className="field-ok" role="status">“{username}” is available.</p>}
-              {!error && available === false && <p className="field-error" role="status">“{username}” is already taken.</p>}
+              {!error && username !== "" && !USERNAME_OK.test(username) && <p className="muted small" role="status">{AUTH.usernameRules}</p>}
+              {!error && available === true && <p className="field-ok" role="status">{AUTH.usernameAvailable(username)}</p>}
+              {!error && available === false && <p className="field-error" role="status">{AUTH.usernameTaken(username)}</p>}
             </div>
           )}
 

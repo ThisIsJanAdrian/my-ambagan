@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import type { AuditEntry } from "@/lib/events";
-import { Timeline } from "./timeline";
-import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useCopyShare, useUi, type RoomCtx } from "./ui";
+import { Timeline } from "@/app/log/timeline";
+import { Chip, ConfirmSheet, failure, Icon, Sheet, Skeleton, stamp, useCopy, useUi, type RoomCtx } from "@/app/ui";
+import { ROOM } from "./copy";
 
 type Member = { account_id: string; is_moderator: boolean; accounts: { username: string } | null };
 type Pending =
@@ -19,15 +20,15 @@ type SheetText = { title: string; body: string; label: string; word?: string };
 function sheetText(p: Pending): SheetText {
   switch (p.kind) {
     case "promote":
-      return { title: `Promote ${p.username}?`, body: `${p.username} becomes a Moderator. You cannot undo this yourself: only ${p.username} can step down, and the only other way to remove a Moderator is to kick them.`, label: "Promote" };
+      return { title: ROOM.promoteTitle(p.username), body: ROOM.promoteBody(p.username), label: "Promote" };
     case "demote":
-      return { title: "Step down as Moderator?", body: "You lose your Moderator powers in this Room. Only the Creator can promote you again.", label: "Demote me" };
+      return { title: ROOM.demoteTitle, body: ROOM.demoteBody, label: "Demote me" };
     case "kick":
-      return { title: `Kick ${p.username}?`, body: `${p.username} is removed from the Room right away. They can rejoin with the Room ID.`, label: "Kick", word: "BYE" };
+      return { title: ROOM.kickTitle(p.username), body: ROOM.kickBody(p.username), label: "Kick", word: "BYE" };
     case "leave":
-      return { title: "Leave this Room?", body: "You stop seeing this Room. You can rejoin with the Room ID.", label: "Leave Room", word: "BYE" };
+      return { title: ROOM.leaveTitle, body: ROOM.leaveBody, label: "Leave Room", word: "BYE" };
     case "delete":
-      return { title: "Delete this Room?", body: "Everything in it, including the Audit log, is permanently lost for every Member, and any unsettled Shares are lost too. This cannot be undone.", label: "Delete Room", word: "DELETE" };
+      return { title: ROOM.deleteTitle, body: ROOM.deleteBody, label: "Delete Room", word: "DELETE" };
   }
 }
 
@@ -78,7 +79,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   const iAmCreator = me === creatorId;
   const iAmModerator = Boolean(members?.find((m) => m.account_id === me)?.is_moderator);
 
-  const { copyId, copyLink, share } = useCopyShare(roomId);
+  const { copyId, copyLink } = useCopy(roomId);
 
   /** Run a Room RPC; a rule that blocks it shows as a banner with the reason. */
   async function run(fn: string, args: Record<string, string>, done: string, after: () => void | Promise<void>): Promise<void> {
@@ -104,19 +105,19 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
     if (!rows) return;
     const target = "username" in p ? rows.find((m) => m.accounts?.username === p.username) : undefined;
     if (p.kind === "promote" && (!target || target.is_moderator)) {
-      return banner("That person is no longer a Member, or is already a Moderator. The list has been refreshed.");
+      return banner(ROOM.promoteStale);
     }
     if (p.kind === "demote" && !rows.find((m) => m.account_id === me)?.is_moderator) {
-      return banner("You are no longer a Moderator. The list has been refreshed.");
+      return banner(ROOM.demoteStale);
     }
     if (p.kind === "kick" || p.kind === "leave") {
-      if (p.kind === "kick" && !target) return banner("That person is no longer a Member of this Room. The list has been refreshed.");
+      if (p.kind === "kick" && !target) return banner(ROOM.kickStale);
       const { data, error } = p.kind === "kick"
         ? await supabase.rpc("kick_blocker", { p_room_id: roomId, p_username: p.username })
         : await supabase.rpc("leave_blocker", { p_room_id: roomId });
       if (error) return banner(failure(error));
       if (data) {
-        return banner(p.kind === "leave" ? `${data} Settle them, or ask for those Bills to be voided, then try again.` : (data as string));
+        return banner(p.kind === "leave" ? ROOM.leaveBlocked : ROOM.kickBlocked(p.username));
       }
     }
     setPending(p);
@@ -124,11 +125,11 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
 
   async function confirm(p: Pending) {
     setPending(null);
-    if (p.kind === "promote") await run("promote_member", { p_room_id: roomId, p_username: p.username }, `${p.username} is now a Moderator`, refresh);
-    else if (p.kind === "demote") await run("demote_self", { p_room_id: roomId }, "You stepped down as Moderator", refresh);
-    else if (p.kind === "kick") await run("kick_member", { p_room_id: roomId, p_username: p.username }, `${p.username} was removed`, refresh);
-    else if (p.kind === "leave") await run("leave_room", { p_room_id: roomId }, "You left the Room", onGone);
-    else await run("delete_room", { p_room_id: roomId }, "Room deleted", onGone);
+    if (p.kind === "promote") await run("promote_member", { p_room_id: roomId, p_username: p.username }, ROOM.promoted(p.username), refresh);
+    else if (p.kind === "demote") await run("demote_self", { p_room_id: roomId }, ROOM.demoted, refresh);
+    else if (p.kind === "kick") await run("kick_member", { p_room_id: roomId, p_username: p.username }, ROOM.kicked(p.username), refresh);
+    else if (p.kind === "leave") await run("leave_room", { p_room_id: roomId }, ROOM.left, onGone);
+    else await run("delete_room", { p_room_id: roomId }, ROOM.deleted, onGone);
   }
 
   const text = pending ? sheetText(pending) : null;
@@ -138,7 +139,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
   return (
     <div className="content">
       <section className="card" aria-labelledby="room-name">
-        <div className="row justify-start wrap">
+        <div className="stack-sm">
           <h2 id="room-name" className={`step-4${roomName ? "" : " mono"}`}>{displayName}</h2>
           <button type="button" className="chip-btn" aria-label="Copy Room ID" onClick={() => void copyId()}>
             <span className="chip tag mono">
@@ -146,23 +147,9 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
               <Icon name="copy" />
             </span>
           </button>
-          {iAmCreator && (
-            <button type="button" className="icon-btn" aria-label="Rename Room" onClick={() => setRenaming(true)}>
-              <Icon name="edit" />
-            </button>
-          )}
         </div>
-        <div className="btn-row">
-          <button type="button" className="btn secondary" onClick={() => void copyLink()}>Copy link</button>
-          <button type="button" className="btn secondary" onClick={() => void share()}>Share</button>
-        </div>
-        <div className="btn-row">
-          {(iAmCreator || iAmModerator) && <button type="button" className="btn secondary" disabled title="Locking is coming soon">Lock Room</button>}
-          {iAmCreator ? (
-            <button type="button" className="btn destructive" onClick={() => void ask({ kind: "delete" })}>Delete Room</button>
-          ) : (
-            <button type="button" className="btn destructive" onClick={() => void ask({ kind: "leave" })}>Leave Room</button>
-          )}
+        <div className="stack-sm">
+          <button type="button" className="btn secondary block" onClick={() => void copyLink()}>Copy link</button>
         </div>
       </section>
 
@@ -210,7 +197,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
                   </div>
                   {open && (
                     <div className="member-log" aria-label={`Audit log for ${username}`} role="region">
-                      {log === null ? <Skeleton rows={2} /> : entries.length === 0 ? <p className="muted small">Nothing recorded for {username} yet.</p> : <Timeline entries={entries} when={stamp} />}
+                      {log === null ? <Skeleton rows={2} /> : entries.length === 0 ? <p className="muted small">{ROOM.nothingRecorded(username)}</p> : <Timeline entries={entries} when={stamp} />}
                     </div>
                   )}
                 </li>
@@ -220,6 +207,19 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
         )}
       </section>
 
+      <section className="card" aria-labelledby="danger-h">
+        <h2 id="danger-h">Danger zone</h2>
+        <div className="stack-sm">
+          {iAmCreator && <button type="button" className="btn secondary block" onClick={() => setRenaming(true)}>Rename room</button>}
+          {(iAmCreator || iAmModerator) && <button type="button" className="btn secondary block" disabled title={ROOM.lockSoon}>Lock room</button>}
+          {iAmCreator ? (
+            <button type="button" className="btn destructive block" onClick={() => void ask({ kind: "delete" })}>Delete room</button>
+          ) : (
+            <button type="button" className="btn destructive block" onClick={() => void ask({ kind: "leave" })}>Leave room</button>
+          )}
+        </div>
+      </section>
+
       {renaming && (
         <RenameSheet
           roomId={roomId}
@@ -227,7 +227,7 @@ export function RoomTab({ ctx, onGone }: { ctx: RoomCtx; onGone: () => void | Pr
                     onClose={() => setRenaming(false)}
           onRenamed={async () => {
             setRenaming(false);
-            toast("Room renamed");
+            toast(ROOM.renamed);
             await reloadRooms();
             refresh();
           }}
@@ -285,7 +285,7 @@ function RenameSheet({ roomId, current, onClose, onRenamed }: {
             aria-invalid={error ? true : undefined}
             aria-describedby="room-name-hint"
           />
-          <p className="muted small" id="room-name-hint">Leave it blank to show the Room ID instead. Names can repeat, so joining is always by Room ID.</p>
+          <p className="muted small" id="room-name-hint">{ROOM.renameHint}</p>
           {error && <p className="field-error" role="alert">{error}</p>}
         </div>
         <div className="btn-row">

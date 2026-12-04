@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Home } from "./home";
-import { LogTab } from "./log-tab";
-import { MoreTab } from "./more-tab";
-import { PostBill } from "./post-bill";
-import { RoomActions } from "./room-actions";
-import { RoomTab } from "./room-tab";
-import { failure, Icon, Sheet, Skeleton, useCopyShare, useUi, type RoomCtx } from "./ui";
-import { takeInvite } from "./invite";
+import { Home } from "@/app/home/home";
+import { LogTab } from "@/app/log/log-tab";
+import { MoreTab } from "@/app/more/more-tab";
+import { PostBill } from "@/app/home/post-bill";
+import { RoomActions } from "@/app/room/room-actions";
+import { RoomTab } from "@/app/room/room-tab";
+import { failure, Icon, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
+import { takeInvite } from "@/app/invite";
+import { SHARED } from "@/app/copy";
+import { ROOM } from "@/app/room/copy";
 
 type RoomRow = { id: string; creator_id: string; name: string | null; created_at: string };
 type Tab = "home" | "room" | "log" | "more";
@@ -32,6 +34,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   const [refreshKey, setRefreshKey] = useState(0);
   const [invite, setInvite] = useState<{ id: string; error: string } | null>(null);
   const pullFrom = useRef<number | null>(null);
+  const pullTo = useRef<number | null>(null);
 
   const current = rooms?.find((r) => r.id === currentId) ?? null;
 
@@ -81,9 +84,9 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       if (cancelled) return;
       const result = data?.[0];
       if (!error && result && ["joined", "rejoined", "already_member"].includes(result.outcome)) {
-        await openRoom(id, result.outcome === "already_member" ? "You are already in this Room" : "Joined the Room");
+        await openRoom(id, result.outcome === "already_member" ? ROOM.alreadyIn : ROOM.joined);
       } else {
-        setInvite({ id, error: error ? failure(error).message : (result?.message ?? "Could not join that Room.") });
+        setInvite({ id, error: error ? failure(error).message : (result?.message ?? ROOM.joinFailed) });
         setCurrentId(null);
       }
     });
@@ -107,7 +110,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       .then(({ data, error }) => {
         if (cancelled || error) return;
         if (!data) {
-          banner("You are no longer in that Room (you were removed, or it was deleted). Create a Room or join one with its Room ID.");
+          banner(SHARED.removedFromRoom);
           void closeRoom();
         }
       });
@@ -164,12 +167,19 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
       const overflowY = getComputedStyle(el).overflowY;
       if (overflowY === "auto" || overflowY === "scroll") { inScroller = true; break; }
     }
-    pullFrom.current = !inScroller && window.scrollY <= 0 ? e.touches[0].clientY : null;
+    // Android can leave scrollY a fraction off zero at the top, so allow a pixel.
+    pullFrom.current = !inScroller && window.scrollY <= 1 ? e.touches[0].clientY : null;
+    pullTo.current = pullFrom.current;
   };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (pullFrom.current !== null) pullTo.current = e.touches[0].clientY;
+  };
+  // Android may end a downward drag with touchcancel (the browser claims the scroll), so both ends count, using the last position seen.
   const onTouchEnd = (e: React.TouchEvent) => {
     const from = pullFrom.current;
+    const to = e.changedTouches[0]?.clientY ?? pullTo.current;
     pullFrom.current = null;
-    if (from !== null && e.changedTouches[0].clientY - from > PULL_PX) refresh();
+    if (from !== null && to !== null && to - from > PULL_PX) refresh();
   };
 
   if (rooms === null) {
@@ -196,7 +206,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
   );
 
   return (
-    <div className="column" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="column" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       {current && (
         <header className="titlebar">
           <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} onClick={() => setSwitching(true)}>
@@ -239,7 +249,7 @@ export function Shell({ username, onLoggedOut }: { username: string; onLoggedOut
           onPosted={() => {
             setPosting(false);
             setTab("home");
-            toast("Bill posted");
+            toast(SHARED.billPosted);
             refresh();
           }}
         />
@@ -275,7 +285,7 @@ function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: stri
     <div className="content">
       <div className="card">
         <h1>No Room</h1>
-        <p className="muted">A Room is where a group keeps its Bills. Create one, or join a friend’s with its Room ID.</p>
+        <p className="muted">{SHARED.noRoomIntro}</p>
         <RoomActions key={invite?.id} onOpen={onOpen} invite={invite} />
       </div>
       {rooms.length > 0 && (
@@ -296,13 +306,13 @@ function NoRoom({ rooms, onOpen, invite }: { rooms: RoomRow[]; onOpen: (id: stri
   );
 }
 
-/** Copy the Room ID or share its Invite link without leaving Home. */
+/** Copy the Room ID or its Invite link without leaving Home. */
 function TitleActions({ roomId }: { roomId: string }) {
-  const { copyId, share } = useCopyShare(roomId);
+  const { copyId, copyLink } = useCopy(roomId);
   return (
     <div className="row">
       <button type="button" className="icon-btn" aria-label="Copy Room ID" onClick={() => void copyId()}><Icon name="copy" /></button>
-      <button type="button" className="icon-btn" aria-label="Share Invite link" onClick={() => void share()}><Icon name="share" /></button>
+      <button type="button" className="icon-btn" aria-label="Copy Invite link" onClick={() => void copyLink()}><Icon name="link" /></button>
     </div>
   );
 }

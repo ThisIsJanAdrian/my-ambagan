@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { eventGroup, type AuditEntry, type EventGroup } from "@/lib/events";
-import { Timeline } from "./timeline";
-import { clock, failure, groupByDate, Skeleton, useUi, type RoomCtx } from "./ui";
+import { Timeline } from "@/app/log/timeline";
+import { clock, failure, groupByDate, Skeleton, useUi, type RoomCtx } from "@/app/ui";
 
 type Filter = "all" | EventGroup;
 const FILTERS: { id: Filter; label: string }[] = [

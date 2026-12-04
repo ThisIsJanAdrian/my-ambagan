@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom";
 import { inviteLink } from "@/lib/room-id";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { SHARED } from "@/app/copy";
 
 /* ---------- Icons (inline, decorative: the button that holds one carries the name) ---------- */
 
@@ -19,7 +20,7 @@ const paths: Record<string, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   chevron: <path d="M6 9l6 6 6-6" />,
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
-  share: <path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8" />,
+  link: <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   refresh: <path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" />,
   back: <path d="M15 5l-7 7 7 7" />,
@@ -92,7 +93,7 @@ const INTERNAL = /violates (row-level security|check constraint|unique constrain
 
 /** Show database text only when it was written for people; anything unexpected becomes a retryable "Something went wrong". */
 export function failure(error: { message: string; code?: string }, retry?: () => void): Failure {
-  return READABLE.has(error.code ?? "") && !INTERNAL.test(error.message) ? { message: error.message } : { message: "Something went wrong.", retry };
+  return READABLE.has(error.code ?? "") && !INTERNAL.test(error.message) ? { message: error.message } : { message: SHARED.somethingWrong, retry };
 }
 
 /* ---------- Toast and banner ---------- */
@@ -269,8 +270,8 @@ export type RoomCtx = {
   reloadRooms: () => Promise<unknown>;
 };
 
-/** Copy the Room ID or its Invite link, or hand the link to the native share sheet (copying it where there is none). */
-export function useCopyShare(roomId: string) {
+/** Copy the Room ID or its Invite link. */
+export function useCopy(roomId: string) {
   const { toast, banner } = useUi();
   const copyText = async (text: string, done: string) => {
     try {
@@ -286,21 +287,12 @@ export function useCopyShare(roomId: string) {
       }
       toast(done);
     } catch {
-      banner("Could not copy. Select the text and copy it by hand.");
+      banner(SHARED.copyFailed);
     }
   };
   const link = () => inviteLink(window.location.origin, roomId);
   return {
     copyId: () => copyText(roomId, "Room ID copied"),
     copyLink: () => copyText(link(), "Invite link copied"),
-    share: async () => {
-      if (!navigator.share) return copyText(link(), "Invite link copied");
-      try {
-        await navigator.share({ title: "Join my Room on MyAmbagan", url: link() });
-      } catch (e) {
-        // Closing the share sheet is not an error.
-        if ((e as Error).name !== "AbortError") await copyText(link(), "Invite link copied");
-      }
-    },
   };
 }

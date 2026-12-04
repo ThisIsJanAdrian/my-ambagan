@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { splitAmounts } from "@/lib/split";
-import { failure, peso, Screen, Skeleton, useUi } from "./ui";
+import { failure, peso, Screen, Skeleton, useUi } from "@/app/ui";
+import { HOME } from "./copy";
 
 /** Post a Bill: Title, Total, and the Members splitting it. Opened by the + as a full screen. */
 export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me: string; onClose: () => void; onPosted: () => void }) {
@@ -58,7 +59,7 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
   const ready = title.trim() !== "" && total > 0 && remaining === 0 && zeroTicked.length === 0 && ticked.some((n) => n !== payer) && usernames !== null && !busy;
 
   function edit(name: string, text: string) {
-    if (text !== "" && !/^\d+$/.test(text)) return setSplitError("Amounts are whole pesos: digits only.");
+    if (text !== "" && !/^\d+$/.test(text)) return setSplitError(HOME.wholePesos);
     setSplitError("");
     setEdited({ ...edited, [name]: text === "" ? 0 : Number(text) });
   }
@@ -107,7 +108,7 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
               <span className="prefix" aria-hidden="true">₱</span>
               <input id="bill-total" className="input amount-input" value={amountText} onChange={(e) => setAmountText(e.target.value)} maxLength={9} inputMode="numeric" pattern="[0-9]*" autoComplete="off" required aria-invalid={totalInvalid ? true : undefined} aria-describedby={totalInvalid ? "total-error" : undefined} />
             </div>
-            {totalInvalid && <p className="field-error" id="total-error" role="alert">Enter the total as a positive whole number of pesos: digits only, no commas or decimals.</p>}
+            {totalInvalid && <p className="field-error" id="total-error" role="alert">{HOME.totalInvalid}</p>}
           </div>
 
           <fieldset className="card flat">
@@ -136,8 +137,8 @@ export function PostBill({ roomId, me, onClose, onPosted }: { roomId: string; me
               </ul>
             )}
             <p role="status" className={`strong ${remaining === 0 ? "pos" : "neg"}`}>{remainingText}</p>
-            {noOtherMember && <p className="field-error" role="status">Tick at least one other Member to split with.</p>}
-            {zeroTicked.length > 0 && <p className="field-error" role="status">No amount yet for {zeroTicked.join(", ")}. Untick them or give them an amount.</p>}
+            {noOtherMember && <p className="field-error" role="status">{HOME.needOtherMember}</p>}
+            {zeroTicked.length > 0 && <p className="field-error" role="status">{HOME.zeroAmounts(zeroTicked.join(", "))}</p>}
             {splitError && <p className="field-error" role="alert">{splitError}</p>}
           </fieldset>
 

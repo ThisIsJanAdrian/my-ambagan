@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { BillDetail } from "./bill-detail";
-import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Screen, Skeleton, failure, useUi, useWide, type RoomCtx } from "./ui";
+import { BillDetail } from "@/app/home/bill-detail";
+import { BILL_STATUS, Chip, ConfirmSheet, groupByDate, Icon, peso, Screen, Skeleton, failure, useUi, useWide, type RoomCtx } from "@/app/ui";
+import { HOME } from "./copy";
 
 type Balance = { username: string; owed_to_me: number; i_owe: number; net: number };
 type MyShare = { id: number; payer_username: string; title: string; amount: number; status: string; rejected: boolean };
@@ -90,7 +91,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
     const { data, error } = await supabase.rpc("awaiting_confirmation", { p_room_id: roomId });
     if (error) return banner(failure(error));
     if (!(data as Awaiting[]).some((x) => x.id === a.id)) {
-      banner("That payment is no longer waiting for your confirmation. The list has been refreshed.");
+      banner(HOME.paymentGone);
       return refresh();
     }
     setRejecting(a);
@@ -109,9 +110,9 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
       <li key={`s${sh.id}`} className="row">
         <span>
           You owe <strong>{sh.payer_username}</strong> {peso(sh.amount)} for {sh.title}
-          {sh.rejected && <><br /><span className="muted small">Your last payment was rejected</span></>}
+          {sh.rejected && <><br /><span className="muted small">{HOME.lastRejected}</span></>}
         </span>
-        <button type="button" className="btn small" disabled={busy} aria-label={`Mark paid ${peso(sh.amount)} to ${sh.payer_username} for ${sh.title}`} onClick={() => void act("mark_share_paid", sh.id, "Marked paid")}>
+        <button type="button" className="btn small" disabled={busy} aria-label={`Mark paid ${peso(sh.amount)} to ${sh.payer_username} for ${sh.title}`} onClick={() => void act("mark_share_paid", sh.id, HOME.markedPaid)}>
           Mark paid
         </button>
       </li>
@@ -120,7 +121,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
       <li key={`a${a.id}`} className="stack-sm">
         <span><strong>{a.debtor_username}</strong> says they paid you {peso(a.amount)} for {a.title}</span>
         <span className="btn-row">
-          <button type="button" className="btn small" disabled={busy} aria-label={`Confirm ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void act("confirm_share_paid", a.id, "Payment confirmed")}>
+          <button type="button" className="btn small" disabled={busy} aria-label={`Confirm ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void act("confirm_share_paid", a.id, HOME.confirmed)}>
             Confirm
           </button>
           <button type="button" className="btn secondary small" disabled={busy} aria-label={`Reject ${a.debtor_username}’s ${peso(a.amount)} for ${a.title}`} onClick={() => void askReject(a)}>
@@ -139,7 +140,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
       <div className="home-left">
       <div className="row">
         <p className="muted small" role="status">
-          {updatedAt === null ? "Loading…" : minutes < 1 ? "Updated just now" : `Updated ${minutes} min ago`}
+          {updatedAt === null ? HOME.updating : minutes < 1 ? HOME.updatedNow : HOME.updatedAgo(minutes)}
         </p>
         <button type="button" className="icon-btn" aria-label="Refresh" onClick={refresh}><Icon name="refresh" /></button>
       </div>
@@ -162,7 +163,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             </button>
             {details && (
               <div>
-                {balances.length === 0 && <p className="muted">You are all square.</p>}
+                {balances.length === 0 && <p className="muted">{HOME.allSquare}</p>}
                 <ul className="list">
                   {balances.map((b) => (
                     <li key={b.username}>
@@ -174,7 +175,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
                     </li>
                   ))}
                 </ul>
-                <p className="muted small">Totals add up what each person owes you and what you owe each person, before netting.</p>
+                <p className="muted small">{HOME.totalsNote}</p>
               </div>
             )}
           </section>
@@ -184,7 +185,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
             <section className="card" aria-labelledby="needs-action">
               <h2 id="needs-action">Needs your action{tasks > 0 ? ` (${tasks})` : ""}</h2>
               {tasks === 0 ? (
-                <p className="muted">Nothing needs your action right now.</p>
+                <p className="muted">{HOME.nothingToDo}</p>
               ) : (
                 <ul className="list">{taskItems.slice(0, wide ? MAX_TASKS : taskItems.length)}</ul>
               )}
@@ -243,7 +244,7 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
           onClose={() => setOpenBill(null)}
           onVoided={() => {
             setOpenBill(null);
-            toast("Bill voided");
+            toast(HOME.billVoided);
             refresh();
           }}
         />
@@ -251,14 +252,14 @@ export function Home({ ctx }: { ctx: RoomCtx }) {
 
       {rejecting && (
         <ConfirmSheet
-          title="Reject this payment?"
-          body={`${rejecting.debtor_username}’s payment of ${peso(rejecting.amount)} for ${rejecting.title} goes back to Unpaid. They can mark it paid again.`}
+          title={HOME.rejectTitle}
+          body={HOME.rejectBodyHome(rejecting.debtor_username, peso(rejecting.amount), rejecting.title)}
           confirmLabel="Reject"
           onCancel={() => setRejecting(null)}
           onConfirm={async () => {
             const target = rejecting;
             setRejecting(null);
-            await act("reject_share_paid", target.id, "Payment rejected");
+            await act("reject_share_paid", target.id, HOME.rejected);
           }}
         />
       )}

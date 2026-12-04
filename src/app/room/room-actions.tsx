@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { formatRoomId } from "@/lib/room-id";
-import { failure, useUi } from "./ui";
+import { failure, useUi } from "@/app/ui";
+import { ROOM } from "./copy";
 
 /** Create a Room, or join one by its Room ID. Used by the "No Room" screen and the Room switcher. */
 export function RoomActions({ onOpen, invite }: { onOpen: (roomId: string, message: string) => void | Promise<void>; invite?: { id: string; error: string } | null }) {
@@ -20,7 +21,7 @@ export function RoomActions({ onOpen, invite }: { onOpen: (roomId: string, messa
     const { data, error } = await supabase.rpc("create_room");
     setBusy(false);
     if (error) return banner(failure(error, () => void create()));
-    await onOpen(data as string, "Room created");
+    await onOpen(data as string, ROOM.created);
   }
 
   async function join(e: FormEvent) {
@@ -32,17 +33,17 @@ export function RoomActions({ onOpen, invite }: { onOpen: (roomId: string, messa
     if (error) return setError(failure(error).message);
     const result = data?.[0];
     if (result && ["joined", "rejoined", "already_member"].includes(result.outcome)) {
-      await onOpen(joinId.trim().toLowerCase(), result.outcome === "already_member" ? "You are already in this Room" : "Joined the Room");
+      await onOpen(joinId.trim().toLowerCase(), result.outcome === "already_member" ? ROOM.alreadyIn : ROOM.joined);
     } else {
-      setError(result?.message ?? "Could not join that Room.");
+      setError(result?.message ?? ROOM.joinFailed);
     }
   }
 
   return (
     <div className="stack">
-      <div className="btn-row">
-        <button type="button" className="btn grow" disabled={busy} onClick={() => void create()}>Create a Room</button>
-        <button type="button" className="btn secondary grow" aria-expanded={joining} onClick={() => setJoining((j) => !j)}>Join with Room ID</button>
+      <div className="stack-sm">
+        <button type="button" className="btn block" disabled={busy} onClick={() => void create()}>Create a room</button>
+        <button type="button" className="btn secondary block" aria-expanded={joining} onClick={() => setJoining((j) => !j)}>Join with room ID</button>
       </div>
       {joining && (
         <form onSubmit={join} className="field">

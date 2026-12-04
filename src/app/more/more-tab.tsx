@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import pkg from "../../package.json";
+import pkg from "../../../package.json";
 import { supabase } from "@/lib/supabase";
-import { ConfirmSheet, failure, useUi } from "./ui";
+import { ConfirmSheet, failure, useUi } from "@/app/ui";
+import { MORE } from "./copy";
 
 /** The account items only: Username, email, Log out, Delete account and the app version. */
 export function MoreTab({ username, email, onLoggedOut }: { username: string; email: string; onLoggedOut: () => void }) {
@@ -36,8 +37,8 @@ export function MoreTab({ username, email, onLoggedOut }: { username: string; em
 
       {deleting && (
         <ConfirmSheet
-          title="Delete your account?"
-          body={`Your email and password are removed and you can never log in again. Your Username “${username}” is retired for good and stays visible in past Audit logs and Bills. You are removed from every Room. This cannot be undone.`}
+          title={MORE.deleteTitle}
+          body={MORE.deleteBody(username)}
           confirmLabel="Delete account"
           word="DELETE"
           destructive
