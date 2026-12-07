@@ -253,7 +253,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
     <div className="column" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       {current && (
         <header className="titlebar">
-          <Mark className="title-mark" />
+          <Mark mono className="title-mark" />
           <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} title="See rooms" onClick={() => setSwitching(true)}>
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
@@ -271,7 +271,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
       </main>
 
       <nav className="bottombar" aria-label="Main">
-        <div className="side-brand" aria-hidden="true"><Mark />MyAmbagan</div>
+        <div className="side-brand" aria-hidden="true"><Mark mono />MyAmbagan</div>
         {tabButton("home", "Home", "home")}
         {hasRoom && tabButton("room", "Room", "room")}
         {hasRoom && <div className="fab-center">{plus}</div>}

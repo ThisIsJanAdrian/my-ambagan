@@ -44,7 +44,7 @@ Contrast (WCAG ratios): ink on lime 13.1, deep green on white 13.9, deep green o
 - On **light** (`color-light`): deep green body and name, yellow face, amber rim.
 - On **dark** (`color-dark`): lime body, text `#f2f4ee`, same yellow face and amber rim.
 - **App icon** (`appicon-white`): deep green body (same as `color-light`), yellow face with an amber rim (`#e69500`), on a soft off-white tile (`#f2f4ee`, not pure white, which is harsh on screen). Lime was dropped as a tile because yellow on lime is 1.01:1. `appicon-ink`: the same coin (yellow face, amber rim) on an ink tile, with a lime body, because deep green on ink is only 1.4:1 and vanishes. 
-- Inside the app UI the `Mark` component uses the same coin, with a deep green body on light and lime on dark. The login band follows the theme too: soft grey with a deep green wordmark on light, ink with lime on dark.
+- In the app's navigation (sidebar and phone title bar) the mark is one colour, ink on light and white on dark (`<Mark mono />`, the one-colour version). Elsewhere in the UI the `Mark` component uses the same coin, with a deep green body on light and lime on dark. The login band follows the theme too: soft grey with a deep green wordmark on light, ink with lime on dark.
 - One-colour (stamps, fax, embroidery, single-ink print): `black` or `white`. Never recolour the one-colour version into a brand colour other than ink.
 - Yellow alone on white is faint. Keep the ink body next to it, or use the one-colour version.
 
