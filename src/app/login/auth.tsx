@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { failure, Skeleton } from "@/app/ui";
+import { failure, Mark, Skeleton } from "@/app/ui";
 import { AUTH } from "./copy";
 
 type Step = "login" | "signup" | "code" | "username" | "reset-request" | "reset-code" | "reset-password";
@@ -40,6 +40,7 @@ const USERNAME_OK = /^[a-z0-9._-]{3,30}$/;
 function Band() {
   return (
     <div className="auth-top">
+      <Mark />
       <div className="wordmark">MyAmbagan</div>
       <p className="tagline">Split the bill. Settle the ambagan.</p>
     </div>

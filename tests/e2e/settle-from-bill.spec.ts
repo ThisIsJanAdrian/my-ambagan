@@ -7,7 +7,7 @@ test("the Payer settles a debtor's Share from the Bill screen, and the Bill can 
   await joinRoom(debtor, roomId);
 
   await logIn(page, payer);
-  await page.getByRole("button", { name: "Post a Bill" }).click();
+  await page.getByRole("button", { name: "Add a bill" }).click();
   await page.getByLabel("Title").fill("Groceries");
   await page.getByLabel("Total").fill("200");
   await page.getByRole("button", { name: "Post", exact: true }).click();
@@ -40,7 +40,7 @@ test("the Payer confirms or rejects a debtor's payment from the Bill screen", as
   await joinRoom(debtor, roomId);
 
   await logIn(page, payer);
-  await page.getByRole("button", { name: "Post a Bill" }).click();
+  await page.getByRole("button", { name: "Add a bill" }).click();
   await page.getByLabel("Title").fill("Taxi");
   await page.getByLabel("Total").fill("200");
   await page.getByRole("button", { name: "Post", exact: true }).click();
