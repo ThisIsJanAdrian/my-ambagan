@@ -10,7 +10,7 @@ test("Leave and Kick blocked by unsettled Shares show a fixed message before any
 
   // The Creator posts a Bill the debtor still owes on.
   await logIn(page, creator);
-  await page.getByRole("button", { name: "Post a Bill" }).click();
+  await page.getByRole("button", { name: "Add a bill" }).click();
   await page.getByLabel("Title").fill("Lunch");
   await page.getByLabel("Total").fill("300");
   await page.getByLabel(`Include ${spare.username}`).uncheck();

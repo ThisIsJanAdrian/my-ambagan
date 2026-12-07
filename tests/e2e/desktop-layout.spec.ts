@@ -15,8 +15,8 @@ test("Home stays readable on small and large desktop windows", async ({ page }) 
     for (const amount of await page.getByRole("region", { name: "Summary" }).locator(".big").all()) {
       expect((await amount.boundingBox())!.height, `summary amount wraps at ${width}px`).toBeLessThan(45);
     }
-    // The + must not sit over the Bill feed.
-    const fab = (await page.getByRole("button", { name: "Post a Bill" }).boundingBox())!;
+    // The Add a bill button must not sit over the Bill feed.
+    const fab = (await page.getByRole("button", { name: "Add a bill" }).boundingBox())!;
     const feed = (await page.getByRole("button", { name: /^Rent/ }).boundingBox())!;
     const overlaps = fab.x < feed.x + feed.width && fab.x + fab.width > feed.x && fab.y < feed.y + feed.height && fab.y + fab.height > feed.y;
     expect(overlaps, `+ covers the feed at ${width}px`).toBe(false);

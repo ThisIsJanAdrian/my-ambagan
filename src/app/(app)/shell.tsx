@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { supabase } from "@/lib/supabase";
 import { PostBill } from "@/app/(app)/home/post-bill";
 import { RoomActions } from "@/app/(app)/room/room-actions";
-import { failure, Icon, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
+import { failure, Icon, Mark, Sheet, Skeleton, useCopy, useUi, type RoomCtx } from "@/app/ui";
 import { stashInvite, takeInvite } from "@/app/invite";
 import { SHARED } from "@/app/copy";
 import { ROOM } from "@/app/(app)/room/copy";
@@ -243,8 +243,9 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
     </Link>
   );
   const plus = (
-    <button type="button" className="fab" aria-label="Post a Bill" onClick={() => setPosting(true)}>
-      <Icon name="plus" />
+    <button type="button" className="fab" onClick={() => setPosting(true)}>
+      <span className="fab-disc"><Icon name="plus" /></span>
+      Add a bill
     </button>
   );
 
@@ -252,6 +253,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
     <div className="column" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       {current && (
         <header className="titlebar">
+          <Mark className="title-mark" />
           <button type="button" className="title-btn" aria-label={`Room ${roomLabel(current)}. Switch Room`} title="See rooms" onClick={() => setSwitching(true)}>
             <span>{roomLabel(current)}</span>
             <Icon name="chevron" />
@@ -269,7 +271,7 @@ function Shell({ username, onLoggedOut, children }: { username: string; onLogged
       </main>
 
       <nav className="bottombar" aria-label="Main">
-        <div className="side-brand" aria-hidden="true">MyAmbagan</div>
+        <div className="side-brand" aria-hidden="true"><Mark />MyAmbagan</div>
         {tabButton("home", "Home", "home")}
         {hasRoom && tabButton("room", "Room", "room")}
         {hasRoom && <div className="fab-center">{plus}</div>}

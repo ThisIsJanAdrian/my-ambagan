@@ -10,7 +10,7 @@ test("post a Bill with the +, the other Member marks their Share paid, the Payer
   await logIn(page, payer);
   await expect(page.getByRole("button", { name: /Switch Room/ })).toContainText(roomId);
   await expectComfortable(page);
-  await page.getByRole("button", { name: "Post a Bill" }).click();
+  await page.getByRole("button", { name: "Add a bill" }).click();
   await page.getByLabel("Title").fill("Dinner-at-the-very-long-unbroken-restaurant-name-1234567890");
   await page.getByLabel("Total").fill("200");
   await expect(page.getByText("₱0 remaining")).toBeVisible();

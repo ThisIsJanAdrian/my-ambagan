@@ -58,6 +58,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --mark-body: var(--primary);
     --bg: #141612;
     --card: #1f221c;
     --text: #f2f4ee;
@@ -197,7 +198,10 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
   min-height: 3.25rem; padding: 0 var(--space-2) 0 var(--space-4); background: var(--card); border-bottom: 1px solid var(--border);
 }
-.title-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); background: none; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 500; padding: 0; max-width: 100%; text-align: left; }
+/* The mark sits left of the Room name on a phone; the desktop sidebar already carries it. */
+.titlebar .title-mark { height: 1.75rem; margin-right: var(--space-2); }
+@media (min-width: 48rem) { .titlebar .title-mark { display: none; } }
+.title-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); background: none; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 500; padding: 0; max-width: 100%; min-width: 0; margin-right: auto; text-align: left; }
 .title-btn span { overflow-wrap: anywhere; }
 /* The copy button in the title bar: the Room ID slides out to the left of the icon on hover, over the Room name. */
 .reveal-slot { position: relative; width: var(--tap); height: var(--tap); flex-shrink: 0; }
@@ -210,7 +214,7 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
   .reveal-btn:hover .reveal, .reveal-btn:focus-visible .reveal { max-width: 16rem; margin-left: 0.25rem; margin-right: var(--space-2); opacity: 1; } /* 0.75rem button padding + 0.25rem = 1rem on the left, a little more than the 0.75rem above and below */
 }
 
-/* Bottom bar and the +. The active tab is a lime pill, the way Wise marks the active nav row. */
+/* Bottom bar and the +. The active tab is a soft grey pill, in light and dark. */
 .bottombar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem; z-index: 6;
   background: var(--card); border-top: 1px solid var(--border);
@@ -221,15 +225,13 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
   flex: 1; text-decoration: none; min-height: 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: none; border: 0; border-radius: var(--radius-lg); cursor: pointer; color: var(--muted); font-size: var(--step-1); font-weight: 600;
 }
-.tab[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
+.tab[aria-current="page"] { background: var(--canvas-soft); color: var(--ink); } /* the soft grey from the palette in both themes */
 .fab-center { flex: 1; display: flex; justify-content: center; align-items: flex-start; }
-.fab {
-  width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 0; cursor: pointer; background: var(--primary); color: var(--on-primary);
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.fab:hover { background: var(--primary-hover); }
+/* The CTA: a raised lime + in the phone bar with "Add a bill" under it; an extended lime pill on desktop. */
+.fab { border: 0; padding: 0; cursor: pointer; background: none; color: var(--text); font: inherit; font-size: var(--step-1); font-weight: 600; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; }
+.fab-disc { width: 3.5rem; height: 3.5rem; margin-top: -1.5rem; border-radius: 50%; border: 4px solid var(--card); background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; justify-content: center; }
+.fab:hover .fab-disc { background: var(--primary-hover); }
 .fab .icon { width: 1.75rem; height: 1.75rem; stroke-width: 2.5; }
-.fab-center .fab { margin-top: -1.5rem; border: 4px solid var(--card); }
 .fab-float { display: none; }
 @media (min-width: 48rem) {
   .fab-center { display: none; }
@@ -237,7 +239,11 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
     display: flex; position: fixed; bottom: 4.5rem; left: 50%; transform: translateX(-50%); width: 100%; max-width: 30rem;
     justify-content: flex-end; padding-right: var(--space-4); pointer-events: none; z-index: 6;
   }
-  .fab-float .fab { pointer-events: auto; border: 0; }
+  /* Same size as a tab in the sidebar: the sidebar is 14rem wide with --space-3 padding. */
+  .fab-float .fab { pointer-events: auto; flex-direction: row; justify-content: center; gap: var(--space-1); width: 100%; min-height: var(--tap); padding: 0 var(--space-4); border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: var(--step-3); font-weight: 600; }
+  .fab-float .fab .icon { width: 1rem; height: 1rem; }
+  .fab-float .fab:hover { background: var(--primary-hover); }
+  .fab-float .fab-disc { width: auto; height: auto; margin: 0; border: 0; border-radius: 0; background: none; }
 }
 
 /* Summary: the amounts are the brand moment, set in the heavy display face */
@@ -291,11 +297,18 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
 .skeleton.line { height: 1rem; border-radius: 0.5rem; }
 .empty { text-align: center; color: var(--muted); padding: var(--space-5) var(--space-3); }
 
-/* Login and sign-up: an ink band with the wordmark in Wise lime (the polarity-flipped hero), and a white card */
-.auth { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ink); }
-.auth-top { padding: 3rem var(--space-4); color: var(--canvas-soft); display: grid; gap: var(--space-2); text-align: center; }
+/* Login and sign-up: a brand band and a card. The band follows the theme: soft grey with deep green on light, ink with lime on dark. */
+.auth { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+@media (prefers-color-scheme: dark) { .auth { background: var(--ink); } }
+.auth-top { padding: 3rem var(--space-4); color: var(--text); display: grid; gap: var(--space-2); text-align: center; }
 .tagline { font-size: var(--step-3); }
-.wordmark { font-family: var(--font-head); font-weight: 800; font-size: 2.5rem; line-height: 1; color: var(--primary); letter-spacing: -0.02em; }
+.wordmark { font-family: var(--font-head); font-weight: 800; font-size: 2.5rem; line-height: 1; color: var(--link); letter-spacing: -0.02em; }
+/* The brand mark: yellow face, amber rim, body --mark-body (deep green on light, lime on dark). */
+.mark { display: block; aspect-ratio: 180 / 214; height: 2rem; width: auto; flex: none; }
+.mark-rim { fill: #e69500; }
+.mark-coin { fill: #ffd11a; }
+.mark-body { fill: var(--mark-body, #163300); }
+.auth-top .mark { height: 5.5rem; margin: 0 auto var(--space-2); }
 .auth-sheet { flex: 1; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; padding: var(--space-4) var(--card-pad) var(--space-5); }
 .auth-form { display: grid; gap: var(--space-4); max-width: 30rem; margin: 0 auto; }
 /* In a grid the button would stretch and centre its arrow: keep it at the left edge. */
@@ -346,6 +359,7 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
   .auth { flex-direction: row; }
   .auth-top { flex: 1 1 0; min-width: 0; align-content: center; padding: 4rem; gap: var(--space-3); }
   .auth-top .wordmark { font-size: 4rem; }
+  .auth-top .mark { height: 8rem; }
   .auth-top .tagline { font-size: var(--step-4); }
   .auth-sheet { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 0; padding: 2rem; }
   .auth-form { width: 100%; max-width: 26rem; background: var(--card); border-radius: var(--radius); padding: 2rem; }
@@ -364,12 +378,13 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 5rem; }
     flex-direction: column; justify-content: flex-start; align-items: stretch; gap: var(--space-1);
     padding: var(--space-4) var(--space-3); border-top: 0; border-right: 1px solid var(--border);
   }
-  .side-brand { display: block; font-family: var(--font-head); font-weight: 800; font-size: var(--step-5); letter-spacing: -0.02em; padding: var(--space-2) var(--space-3) var(--space-4); }
+  .side-brand { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; font-family: var(--font-head); font-weight: 800; font-size: var(--step-5); letter-spacing: -0.02em; padding: var(--space-2) var(--space-2) var(--space-4); }
+  .side-brand .mark { height: 1.75rem; }
   .tab { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-4); border-radius: 999px; font-size: var(--step-3); }
   .content { max-width: 40rem; margin: 0 auto; padding-bottom: 6rem; }
   .content.wide { max-width: 80rem; }
   .home-grid { gap: var(--space-5); }
-  .fab-float { left: var(--space-3); right: auto; bottom: var(--space-5); transform: none; width: auto; max-width: none; padding-right: 0; }
+  .fab-float { left: var(--space-3); right: auto; bottom: var(--space-5); transform: none; width: calc(14rem - 2 * var(--space-3) - 1px); max-width: none; padding-right: 0; } /* minus the sidebar's 1px border */
   .toast-rail { left: 14rem; bottom: var(--space-5); transform: none; width: auto; max-width: 34rem; }
 }
 
