@@ -41,14 +41,25 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
-/** The brand mark: a coin dropping into an alkansya. Decorative, the name sits next to it. Body colour is --mark-body, so it flips on dark.
- *  The coin is always a yellow face with an amber rim, the same as the logo files in docs/brand. */
-export function Mark({ className = "" }: { className?: string }) {
+/** The brand mark: a coin dropping into an alkansya. Decorative, the name sits next to it.
+ *  Full colour: yellow face, amber rim (same as the logo files in docs/brand), body --mark-body so it flips on dark.
+ *  `mono`: one colour in the text colour (ink on light, white on dark), with the coin as a knocked-out ring, for the nav. */
+export function Mark({ className = "", mono = false }: { className?: string; mono?: boolean }) {
+  const body = "M38 168A90 62 0 1 1 218 168A90 62 0 1 1 38 168ZM98 133A5 5 0 0 0 98 143H158A5 5 0 0 0 158 133Z";
   return (
     <svg className={`mark ${className}`} viewBox="38 16 180 214" aria-hidden="true" focusable="false">
-      <path className="mark-rim" d="M92 52a36 36 0 1 1 72 0a36 36 0 1 1 -72 0Z" />
-      <path className="mark-coin" d="M98 52a30 30 0 1 1 60 0a30 30 0 1 1 -60 0Z" />
-      <path className="mark-body" d="M38 168A90 62 0 1 1 218 168A90 62 0 1 1 38 168ZM98 133A5 5 0 0 0 98 143H158A5 5 0 0 0 158 133Z" />
+      {mono ? (
+        <>
+          <path fill="currentColor" d="M92 52a36 36 0 1 1 72 0a36 36 0 1 1 -72 0ZM96.5 52a31.5 31.5 0 1 0 63 0a31.5 31.5 0 1 0 -63 0ZM100 52a28 28 0 1 1 56 0a28 28 0 1 1 -56 0Z" />
+          <path fill="currentColor" d={body} />
+        </>
+      ) : (
+        <>
+          <path className="mark-rim" d="M92 52a36 36 0 1 1 72 0a36 36 0 1 1 -72 0Z" />
+          <path className="mark-coin" d="M98 52a30 30 0 1 1 60 0a30 30 0 1 1 -60 0Z" />
+          <path className="mark-body" d={body} />
+        </>
+      )}
     </svg>
   );
 }
